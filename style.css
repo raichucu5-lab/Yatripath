@@ -805,29 +805,25 @@ html:not([data-theme="dark"]) .SEARCH-CARD {
         height: 2.5rem;
     }
 
-    /* Closed by default */
     .NAV-MENU {
         display: none;
-        position: absolute;
-        top: 100%;
-        left: 0;
-        right: 0;
-        z-index: 1000;
-
+        position: static;
+        flex: 0 0 100%;
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
         flex-direction: column;
         align-items: stretch;
         gap: 1rem;
-
         padding: 1rem 4%;
         background: var(--tertiary-color);
         box-shadow: 0 0.75rem 1.5rem rgba(1, 11, 33, 0.12);
+        overflow: visible;
     }
 
-    /* Open when the menu button is clicked */
     .NAVBAR.MOBILE-MENU-OPEN .NAV-MENU {
         display: flex;
     }
-
 
     .NAV-LINKS {
         gap: 1rem;

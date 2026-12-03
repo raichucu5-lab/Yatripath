@@ -24,11 +24,15 @@ Base.metadata.create_all(bind=engine)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://127.0.0.1:5500", "http://localhost:5500",
-            "http://127.0.0.1:5501", "http://localhost:5501"],
+    allow_origins=[
+        "http://127.0.0.1:5500", "http://localhost:5500",
+        "http://127.0.0.1:5501", "http://localhost:5501",
+    ],
+    allow_origin_regex=r"https?://(localhost|127\.0\.0\.1)(:\d+)?",
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
 
 
 # ---------- helpers ----------
@@ -88,10 +92,25 @@ def register(data: RegisterIn, db: Session = Depends(get_db)):
     if db.query(User).filter_by(email=email).first():
         raise HTTPException(status_code=409, detail="Email already registered")
     hashed = bcrypt.hashpw(data.password.encode(), bcrypt.gensalt()).decode()
-    db.add(User(full_name=data.full_name.strip(), email=email, password_hash=hashed,
-                date_of_birth=data.date_of_birth, phone=data.phone))
+    user = User(
+        full_name=data.full_name.strip(),
+        email=email,
+        password_hash=hashed,
+        date_of_birth=data.date_of_birth,
+        phone=data.phone,
+    )
+    db.add(user)
     db.commit()
-    return {"ok": True}
+    db.refresh(user)
+    return {
+        "ok": True,
+        "access_token": create_token(user),
+        "name": user.full_name,
+        "email": user.email,
+        "phone": user.phone,
+        "role": user.role,
+    }
+
 
 
 @app.post("/auth/login")
