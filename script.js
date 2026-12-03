@@ -18,9 +18,6 @@ themeButton?.setAttribute(
         : "Switch to dark theme"
 );
 
-
-
-
 themeButton.addEventListener("click", function () {
     const currentTheme = document.documentElement.dataset.theme;
 
@@ -158,8 +155,6 @@ travellerTrigger?.addEventListener("click", () => {
         closeTravellerPopup();
     }
 });
-
-
 
 /* =========================================
    TRANSPORT-SPECIFIC TRAVEL CLASSES
@@ -814,36 +809,68 @@ document.querySelectorAll("[data-otp]").forEach((button) => {
     });
 });
 
-// Login UI submission.
-loginForm.addEventListener("submit", (event) => {
+// Login submission.
+loginForm.addEventListener("submit", async (event) => {
     event.preventDefault();
 
-    authMessage.textContent =
-        "Your login form is ready. Real account authentication still needs to be connected.";
+    try {
+        const data = await api("/auth/login", {
+            method: "POST",
+            body: {
+                email: document.getElementById("login-email").value.trim(),
+                password: document.getElementById("login-password").value
+            }
+        });
+
+        console.log("Login response:", data);
+
+        localStorage.setItem("token", data.access_token || data.token);
+        localStorage.setItem("userName", data.full_name || data.user?.full_name || "User");
+
+        updateNavbar();
+        hideAuthPage();
+    } catch (err) {
+        authMessage.textContent = err.message;
+    }
 });
 
-// Signup UI submission.
-signupForm.addEventListener("submit", (event) => {
+// Signup submission.
+signupForm.addEventListener("submit", async (event) => {
     event.preventDefault();
 
     if (!checkPassword(signupPassword.value)) {
-        authMessage.textContent =
-            "Please meet all five password requirements.";
+        authMessage.textContent = "Please meet all five password requirements.";
         signupPassword.focus();
         return;
     }
 
     if (signupDob.value > todayString) {
-        authMessage.textContent =
-            "Date of birth cannot be in the future.";
+        authMessage.textContent = "Date of birth cannot be in the future.";
         signupDob.focus();
         return;
     }
 
-    authMessage.textContent =
-        "Your form passed the basic checks. Account creation and email/phone OTP verification still need to be connected.";
-});
+    try {
+        authMessage.textContent = "Creating your account...";
 
+        const data = await api("/auth/register", {
+            method: "POST",
+            body: {
+                full_name: document.getElementById("signup-name").value.trim(),
+                email: document.getElementById("signup-email").value.trim(),
+                password: signupPassword.value,
+                date_of_birth: signupDob.value || null,
+                phone: document.getElementById("signup-phone").value.trim() || null
+            }
+        });
+
+        console.log("Register response:", data);
+        authMessage.textContent = "Account created! Please log in.";
+        setAuthMode("login");
+    } catch (err) {
+        authMessage.textContent = err.message;
+    }
+});
 
 function showAuthPage(mode = "login") {
     if (!authView) return;
