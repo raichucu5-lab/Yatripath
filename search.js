@@ -9,17 +9,21 @@ document.addEventListener("DOMContentLoaded", async () => {
     const departure = getParam("departure", "");
     const returnDate = getParam("returnDate", "");
     const transport = getParam("transport", "all").toLowerCase();
-    const travelClass = getParam("travelClass", "all").toLowerCase();
+    let activeTravelClass = getParam("travelClass", "all").toLowerCase();
 
     const adults = Number(getParam("adults", "1")) || 0;
     const children = Number(getParam("children", "0")) || 0;
     const infants = Number(getParam("infants", "0")) || 0;
 
     const travellerCount =
-        Number(getParam(
-            "travellers",
-            String(adults + children + infants)
-        )) || adults + children + infants;
+        Number(getParam("travellers", String(adults + children + infants))) ||
+        adults + children + infants;
+
+    const SUPPORTED_MODES = ["flight", "train", "bus"];
+
+    // -----------------------------------------
+    // GENERAL HELPERS
+    // -----------------------------------------
 
     function setText(id, value) {
         const element = document.getElementById(id);
@@ -39,20 +43,48 @@ document.addEventListener("DOMContentLoaded", async () => {
         });
     }
 
+    function formatPrice(price) {
+        return Number(price).toLocaleString("en-IN", {
+            style: "currency",
+            currency: "INR",
+            maximumFractionDigits: 0
+        });
+    }
+
+    function normalizeClass(value) {
+        return String(value || "")
+            .trim()
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/^-|-$/g, "");
+    }
+
+    // -----------------------------------------
+    // SEARCH SUMMARY
+    // -----------------------------------------
+
     setText("result-origin", origin);
     setText("result-destination", destination);
-    setText("result-date", formatDate(departure));
+
+    setText(
+        "result-date",
+        returnDate
+            ? `${formatDate(departure)} → ${formatDate(returnDate)}`
+            : formatDate(departure)
+    );
+
     setText(
         "result-travellers",
         `${travellerCount} traveller${travellerCount === 1 ? "" : "s"}`
     );
 
-    // Show the searched cities on each result card.
-    document.querySelectorAll("[data-route-origin]")
-        .forEach(element => element.textContent = origin);
+    document.querySelectorAll("[data-route-origin]").forEach(element => {
+        element.textContent = origin;
+    });
 
-    document.querySelectorAll("[data-route-destination]")
-        .forEach(element => element.textContent = destination);
+    document.querySelectorAll("[data-route-destination]").forEach(element => {
+        element.textContent = destination;
+    });
 
 
     // 2. TRANSPORT FILTERS AND CLASS FARES
@@ -75,25 +107,33 @@ document.addEventListener("DOMContentLoaded", async () => {
             );
 
             const [h, m] = r.depart_time.split(":").map(Number);
-            const dayShift = Math.floor((h * 60 + m + r.duration_min) / 1440);
+            const departMinutes = h * 60 + m;
+            const dayShift = Math.floor((departMinutes + r.duration_min) / 1440);
 
             const trainClasses = r.transport === "train" ? `
-                <div class="TRAIN-CLASS-SECTION"><div class="TRAIN-CLASS-GRID">
-                    ${r.classes.map(c => `
+                <div class="TRAIN-CLASS-SECTION" data-class-section data-leg-mode="train"><div class="TRAIN-CLASS-GRID">
+                    ${r.classes.map(c => {
+                        const codeKey = normalizeClass(c.code);
+                        const isSelected = activeTravelClass === `train:${codeKey}`;
+                        return `
                     <button type="button"
-                            class="TRAIN-CLASS-OPTION${travelClass === "train:" + c.code ? " is-selected" : ""}"
-                            data-class="${esc(c.code.toUpperCase())}"
+                            class="TRAIN-CLASS-OPTION${isSelected ? " is-selected" : ""}"
+                            data-class="${esc(c.code)}"
+                            data-label="${esc(c.label)}"
                             data-fare="${c.price}" data-seats="${c.seats}"
-                            aria-pressed="${travelClass === "train:" + c.code}">
+                            aria-pressed="${isSelected}">
                         <strong>${esc(c.code.toUpperCase())}</strong>
                         <span>${inr(c.price)}</span>
                         <small>${c.seats} seats</small>
-                    </button>`).join("")}
+                    </button>`;
+                    }).join("")}
                 </div></div>` : "";
 
             return `
             <article class="JOURNEY-CARD" data-mode="${esc(r.transport)}"
                      data-route-id="${r.id}" data-live="1"
+                     data-departure="${departMinutes}"
+                     data-duration="${r.duration_min}"
                      data-classes="${esc(JSON.stringify(classes))}">
                 <div class="JOURNEY-CARD-TOP">
                     <span class="MODE-BADGE">${esc(r.transport.toUpperCase())} · ${esc(r.operator)}</span>
@@ -149,21 +189,65 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
     }
 
+    const mobileMenuButton = document.querySelector("#mobile-menu-toggle");
+    const navbar = document.querySelector(".NAVBAR");
+    const navMenu = document.querySelector("#nav-menu");
+
+    function closeMobileMenu() {
+        if (!mobileMenuButton || !navbar) return;
+
+        navbar.classList.remove("MOBILE-MENU-OPEN");
+        mobileMenuButton.setAttribute("aria-expanded", "false");
+        mobileMenuButton.setAttribute("aria-label", "Open navigation menu");
+
+        const icon = mobileMenuButton.querySelector("i");
+        if (icon) icon.className = "fa-solid fa-bars";
+    }
+
+    mobileMenuButton?.addEventListener("click", () => {
+        if (!navbar) return;
+
+        const isOpen = navbar.classList.toggle("MOBILE-MENU-OPEN");
+
+        mobileMenuButton.setAttribute("aria-expanded", String(isOpen));
+        mobileMenuButton.setAttribute(
+            "aria-label",
+            isOpen ? "Close navigation menu" : "Open navigation menu"
+        );
+
+        const icon = mobileMenuButton.querySelector("i");
+
+        if (icon) {
+            icon.className = isOpen
+                ? "fa-solid fa-xmark"
+                : "fa-solid fa-bars";
+        }
+    });
+
+    navMenu?.querySelectorAll("a").forEach(link => {
+        link.addEventListener("click", closeMobileMenu);
+    });
+
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape") closeMobileMenu();
+    });
+
+    window.addEventListener("resize", () => {
+        if (window.innerWidth > 608) closeMobileMenu();
+    });
+
+    // -----------------------------------------
+    // 2. RESULTS, DEMO FARES AND SORTING
+    // -----------------------------------------
+
+    const resultsContainer = document.querySelector(".RESULTS-CONTENT");
+    const sortSelect = document.getElementById("sort-results");
+
     const resultCards = [
         ...document.querySelectorAll(".JOURNEY-CARD[data-mode]")
     ];
 
-    const filterControls = [
-        ...document.querySelectorAll(
-            "input[name='transport-filter'][data-filter-mode]"
-        )
-    ];
-
-    const allFilter = filterControls.find(
-        input => input.dataset.filterMode === "all"
-    );
-
-    // Illustrative prices per traveller. Replace with API data later.
+    // Demo fares only. Replace these with backend data later.
     const fareData = {
         train: {
             "1a": { label: "1A — AC First Class", price: 2400 },
@@ -182,68 +266,151 @@ document.addEventListener("DOMContentLoaded", async () => {
             "sleeper": { label: "Non-AC Sleeper", price: 600 },
             "ac-sleeper": { label: "AC Sleeper", price: 900 },
             "volvo-ac": { label: "Volvo AC", price: 1100 },
-            "volvo-ac-sleeper": {
-                label: "Volvo AC Sleeper",
-                price: 1400
-            }
+            "volvo-ac-sleeper": { label: "Volvo AC Sleeper", price: 1400 }
         },
 
         flight: {
             "economy": { label: "Economy", price: 4500 },
-            "premium-economy": {
-                label: "Premium Economy",
-                price: 6500
-            },
+            "premium-economy": { label: "Premium Economy", price: 6500 },
             "business": { label: "Business", price: 15000 },
             "first-class": { label: "First Class", price: 25000 }
         }
     };
 
     function getFareForCard(card) {
-        const mode = card.dataset.mode.toLowerCase();
-        const available = card.dataset.classes
-            ? JSON.parse(card.dataset.classes)
-            : fareData[mode];
+        const mode = (card.dataset.mode || "").toLowerCase();
+        let available = fareData[mode] || null;
+
+        if (card.dataset.classes) {
+            try {
+                const parsed = JSON.parse(card.dataset.classes);
+                available = Object.fromEntries(
+                    Object.entries(parsed).map(([k, v]) => [normalizeClass(k), v])
+                );
+            } catch {
+                // Fall back to demo fares if backend JSON is malformed
+            }
+        }
+
         if (!available) return null;
 
-        if (travelClass === "all") {
-            const cheapest = Object.values(available)
-                .reduce((best, item) =>
-                    item.price < best.price ? item : best
-                );
+        const entries = Object.entries(available);
+        if (!entries.length) return null;
+
+        if (activeTravelClass === "all") {
+            const [optionKey, cheapest] = entries.reduce((best, entry) =>
+                entry[1].price < best[1].price ? entry : best
+            );
 
             return {
                 ...cheapest,
+                optionKey,
                 isStartingFare: true
             };
         }
 
-        const [classMode, className] = travelClass.split(":");
+        if (activeTravelClass.includes(":")) {
+            const [classMode, className] = activeTravelClass.split(":");
+            const normalizedKey = normalizeClass(className);
 
-        // A selected class only applies to its own transport mode.
-        if (classMode !== mode || !available[className]) {
-            return null;
+            // A selected class only applies to its own transport mode.
+            if (classMode !== mode || !available[normalizedKey]) {
+                return null;
+            }
+
+            return {
+                ...available[normalizedKey],
+                optionKey: normalizedKey,
+                isStartingFare: false
+            };
         }
 
+        const normalizedKey = normalizeClass(activeTravelClass);
+        if (!available[normalizedKey]) return null;
+
         return {
-            ...available[className],
+            ...available[normalizedKey],
+            optionKey: normalizedKey,
             isStartingFare: false
         };
     }
+        
+    function getClassOptions(section) {
+        return [
+            ...section.querySelectorAll(
+                ".TRAIN-CLASS-OPTION, .BUS-CLASS-OPTION, .FLIGHT-CLASS-OPTION, .TRAVEL-CLASS-OPTION"
+            )
+        ];
+    }
 
-    function renderCardFare(card) {
-        const mode = card.dataset.mode.toLowerCase();
+    function getSectionMode(section) {
+        const leg = section.closest("[data-leg-mode]");
+
+        if (section.dataset.legMode) {
+            return section.dataset.legMode.toLowerCase();
+        }
+
+        if (leg?.dataset.legMode) {
+            return leg.dataset.legMode.toLowerCase();
+        }
+
+        const card = section.closest(".JOURNEY-CARD[data-mode]");
+
+        return (card?.dataset.mode || "").toLowerCase();
+    }
+
+    function getSelectedOption(section) {
+        const options = getClassOptions(section);
+
+        return options.find(option =>
+            option.classList.contains("is-selected")
+        ) || options[0] || null;
+    }
+
+    function getOptionFare(mode, option) {
+        const classKey = normalizeClass(option?.dataset.class);
+        const metadata = fareData[mode]?.[classKey];
+
+        const suppliedFare = Number(option?.dataset.fare);
+
+        return {
+            classKey,
+            label: option?.dataset.label || metadata?.label || option?.dataset.class || "Travel class",
+            price: Number.isFinite(suppliedFare) && suppliedFare > 0
+                ? suppliedFare
+                : (metadata?.price || 0)
+        };
+    }
+
+    function getSectionSelection(section) {
+        const option = getSelectedOption(section);
+        if (!option) return null;
+
+        const mode = getSectionMode(section);
+        const fare = getOptionFare(mode, option);
+
+        return {
+            mode,
+            travelClass: option.dataset.class || "",
+            optionKey: fare.classKey,
+            fare: fare.price,
+            seats: Number(option.dataset.seats) || null,
+            label: fare.label
+        };
+    }
+
+    function updateCardFareDisplay(
+        card,
+        { price, label, isStartingFare, optionKey }
+    ) {
         const fareBox = card.querySelector(".CARD-FARE");
 
-        if (!fareBox) return true;
-
-        const fare = getFareForCard(card);
-
-        // A mode-specific class cannot be priced on another mode.
-        if (!fare) {
-            fareBox.hidden = true;
-            return false;
+        card.dataset.fare = String(price);
+        if (optionKey) {
+            card.dataset.option = optionKey;
         }
+
+        if (!fareBox) return true;
 
         fareBox.hidden = false;
 
@@ -252,61 +419,364 @@ document.addEventListener("DOMContentLoaded", async () => {
         const labelElement = fareBox.querySelector(".CARD-FARE-LABEL");
 
         if (priceElement) {
-            priceElement.textContent =
-                `₹${fare.price.toLocaleString("en-IN")}`;
+            priceElement.textContent = formatPrice(price);
         }
 
         if (classElement) {
-            classElement.textContent = fare.label;
+            classElement.textContent = label;
         }
 
         if (labelElement) {
-            labelElement.textContent = fare.isStartingFare
+            labelElement.textContent = isStartingFare
                 ? "Starting fare · per traveller"
                 : "Selected class · per traveller";
         }
 
-        card.dataset.fare = String(fare.price);
-        card.dataset.option = travelClass === "all"
-            ? Object.entries(JSON.parse(card.dataset.classes || "null") || fareData[mode])
-                .find(([, item]) => item.label === fare.label)?.[0] || ""
-            : travelClass.split(":")[1];
-
         return true;
     }
 
-    function setTransportSelection(mode) {
-        filterControls.forEach(input => {
-            const controlMode = input.dataset.filterMode;
+    function updateItineraryTotal(card) {
+        const sections = [
+            ...card.querySelectorAll("[data-class-section]")
+        ];
 
-            input.checked = mode === "all"
-                ? true
-                : controlMode === mode;
+        if (!sections.length) return;
+
+        const selections = sections
+            .map(getSectionSelection)
+            .filter(Boolean);
+
+        const total = selections.reduce(
+            (sum, selection) => sum + selection.fare,
+            0
+        );
+
+        card.dataset.fare = String(total);
+
+        const totalElement = card.querySelector("[data-itinerary-total]");
+
+        if (totalElement) {
+            totalElement.textContent = formatPrice(total);
+        }
+
+        const fareBox = card.querySelector(".CARD-FARE");
+
+        if (fareBox) {
+            updateCardFareDisplay(card, {
+                price: total,
+                label: selections.map(selection =>
+                    `${selection.mode}: ${selection.label}`
+                ).join(" + "),
+                isStartingFare: false,
+                optionKey: "multimodal"
+            });
+        }
+    }
+
+    // 1. Replace getRequestedClassForMode
+    function getRequestedClassForMode(mode) {
+        if (activeTravelClass === "all") return null;
+
+        const separator = activeTravelClass.indexOf(":");
+
+        if (separator !== -1) {
+            const requestedMode = activeTravelClass.slice(0, separator);
+            const requestedClass = normalizeClass(activeTravelClass.slice(separator + 1));
+
+            return requestedMode === mode ? requestedClass : null;
+        }
+
+        const normalized = normalizeClass(activeTravelClass);
+        return fareData[mode]?.[normalized] ? normalized : null;
+    }
+
+    // 2. Replace selectClass opening & the two click-listener loops right below it
+    function selectClass(section, button, { shouldSort = true, fromUser = false } = {}) {
+        const options = getClassOptions(section);
+
+        options.forEach(option => {
+            const selected = option === button;
+
+            option.classList.toggle("is-selected", selected);
+            option.setAttribute("aria-pressed", String(selected));
         });
+
+        const card = section.closest(".JOURNEY-CARD[data-mode]");
+        if (!card) return;
+
+        if (fromUser) {
+            card.dataset.userSelectedClass = "1";
+        }
+
+        const selection = getSectionSelection(section);
+
+        if (!selection) return;
+
+        if (button.dataset.seats) {
+            card.dataset.seats = button.dataset.seats;
+        }
+
+        // Each leg keeps its own class and fare.
+        if (card.dataset.mode.toLowerCase() === "multimodal") {
+            updateItineraryTotal(card);
+        } else {
+            updateCardFareDisplay(card, {
+                price: selection.fare,
+                label: selection.seats
+                    ? `${selection.label} · ${selection.seats} seats`
+                    : selection.label,
+                isStartingFare: false,
+                optionKey: selection.optionKey
+            });
+        }
+
+        if (shouldSort) sortResultCards();
+    }
+
+    // Attach class selection to single-mode cards and
+    // to every leg inside multi-mode cards.
+    document.querySelectorAll("[data-class-section]").forEach(section => {
+        getClassOptions(section).forEach(button => {
+            button.addEventListener("click", () => {
+                selectClass(section, button, { fromUser: true });
+            });
+        });
+    });
+
+    // Also support per-mode class sections without data-class-section.
+    document.querySelectorAll(
+        ".TRAIN-CLASS-SECTION, .BUS-CLASS-SECTION, .FLIGHT-CLASS-SECTION"
+    ).forEach(section => {
+        if (section.hasAttribute("data-class-section")) return;
+
+        getClassOptions(section).forEach(button => {
+            button.addEventListener("click", () => {
+                selectClass(section, button, { fromUser: true });
+            });
+        });
+    });
+
+    function renderCardFare(card) {
+        const mode = (card.dataset.mode || "").toLowerCase();
+
+        if (mode === "multimodal") {
+            updateItineraryTotal(card);
+            return true;
+        }
+
+        const fareBox = card.querySelector(".CARD-FARE");
+
+        // A mode-specific class (e.g. "train:3a") cannot match another mode.
+        if (activeTravelClass !== "all" && activeTravelClass.includes(":")) {
+            const requestedMode = activeTravelClass.slice(0, activeTravelClass.indexOf(":"));
+            if (requestedMode !== mode) {
+                if (fareBox) fareBox.hidden = true;
+                return false;
+            }
+        }
+
+        const sections = [...card.querySelectorAll("[data-class-section]")];
+
+        if (!fareBox && !sections.length) return true;
+
+        const section = sections[0];
+
+        if (section) {
+            const requestedClass = getRequestedClassForMode(mode);
+
+            if (requestedClass) {
+                const match = getClassOptions(section).find(option =>
+                    normalizeClass(option.dataset.class) === requestedClass
+                );
+
+                if (!match) {
+                    if (fareBox) fareBox.hidden = true;
+                    return false;
+                }
+
+                selectClass(section, match, { shouldSort: false });
+                return true;
+            }
+
+            // 3. Inside renderCardFare(card), replace the `const options = getClassOptions(section); if (options.length) { ... }` block
+            const options = getClassOptions(section);
+
+            if (options.length) {
+                if (card.dataset.userSelectedClass === "1") {
+                    const current = getSelectedOption(section);
+                    if (current) {
+                        selectClass(section, current, { shouldSort: false });
+                        return true;
+                    }
+                }
+
+                const cheapest = options.reduce((best, option) => {
+                    const currentFare = getOptionFare(mode, option).price;
+                    const bestFare = getOptionFare(mode, best).price;
+
+                    return currentFare < bestFare ? option : best;
+                });
+
+                selectClass(section, cheapest, { shouldSort: false });
+
+                const selection = getSectionSelection(section);
+
+                if (selection) {
+                    updateCardFareDisplay(card, {
+                        price: selection.fare,
+                        label: selection.label,
+                        isStartingFare: true,
+                        optionKey: selection.optionKey
+                    });
+                }
+
+                return true;
+            }
+        }
+
+        // Cards without a class grid (e.g. live backend bus/flight cards) use getFareForCard().
+        const fare = getFareForCard(card);
+
+        if (!fare) {
+            if (fareBox) fareBox.hidden = true;
+            return false;
+        }
+
+        updateCardFareDisplay(card, fare);
+        return true;
+    }
+
+    function sortResultCards() {
+        if (!resultsContainer) return;
+
+        const sortBy = sortSelect?.value || "recommended";
+
+        const sorted = [...resultCards].sort((a, b) => {
+            if (sortBy === "price") {
+                return (Number(a.dataset.fare) || Infinity) -
+                    (Number(b.dataset.fare) || Infinity);
+            }
+
+            if (sortBy === "duration") {
+                return (Number(a.dataset.duration) || Infinity) -
+                    (Number(b.dataset.duration) || Infinity);
+            }
+
+            return (Number(a.dataset.departure) || 0) -
+                (Number(b.dataset.departure) || 0);
+        });
+
+        sorted.forEach(card => resultsContainer.appendChild(card));
+    }
+
+    // -----------------------------------------
+    // 3. FIVE TRANSPORT FILTERS
+    //
+    // Flights | Trains | Buses | All | Multi-Mode
+    // -----------------------------------------
+
+    const filterControls = [
+        ...document.querySelectorAll(
+            "input[name='transport-filter'][data-filter-mode]"
+        )
+    ];
+
+    const allFilter = filterControls.find(
+        input => input.dataset.filterMode.toLowerCase() === "all"
+    );
+
+    const multiModeFilter = filterControls.find(
+        input => ["multimodal", "multi-mode", "multi"]
+            .includes(input.dataset.filterMode.toLowerCase())
+    );
+
+    const singleModeFilters = filterControls.filter(input =>
+        SUPPORTED_MODES.includes(input.dataset.filterMode.toLowerCase())
+    );
+
+    function setTransportSelection(mode) {
+        const normalized = (mode || "all").toLowerCase();
+
+        filterControls.forEach(input => {
+            const filterMode = input.dataset.filterMode.toLowerCase();
+
+            if (filterMode === "all") {
+                input.checked = normalized === "all";
+            } else if (
+                ["multimodal", "multi-mode", "multi"].includes(filterMode)
+            ) {
+                input.checked = [
+                    "multimodal",
+                    "multi-mode",
+                    "multi"
+                ].includes(normalized);
+            } else {
+                input.checked = filterMode === normalized;
+            }
+        });
+
+        // Unknown transport values default to All.
+        const recognized = [
+            "all", "multimodal", "multi-mode", "multi",
+            ...SUPPORTED_MODES
+        ].includes(normalized);
+
+        if (!recognized && allFilter) {
+            filterControls.forEach(input => {
+                input.checked = input === allFilter;
+            });
+        }
+    }
+
+    function getCardModes(card) {
+        const mode = (card.dataset.mode || "").toLowerCase();
+
+        if (mode !== "multimodal") {
+            return SUPPORTED_MODES.includes(mode) ? [mode] : [];
+        }
+
+        return (card.dataset.modes || "")
+            .split(",")
+            .map(item => item.trim().toLowerCase())
+            .filter(item => SUPPORTED_MODES.includes(item));
     }
 
     function applyTransportFilters() {
-        const allSelected = Boolean(allFilter?.checked);
+        const showAll = Boolean(allFilter?.checked);
+        const showMultiMode = Boolean(multiModeFilter?.checked);
 
-        const selectedModes = new Set(
-            filterControls
-                .filter(input =>
-                    input !== allFilter && input.checked
-                )
-                .map(input => input.dataset.filterMode)
+        const selectedSingleModes = new Set(
+            singleModeFilters
+                .filter(input => input.checked)
+                .map(input => input.dataset.filterMode.toLowerCase())
         );
 
         let visibleCount = 0;
 
         resultCards.forEach(card => {
-            const mode = card.dataset.mode.toLowerCase();
-            const matchesTransport = allSelected || selectedModes.has(mode);
+            const mode = (card.dataset.mode || "").toLowerCase();
+            const isMultiMode = mode === "multimodal";
+
+            let matchesTransport;
+
+            if (showAll) {
+                // All = all single-mode journeys AND all combinations.
+                matchesTransport = true;
+            } else if (isMultiMode) {
+                // Multi-Mode explicitly includes combined itineraries only.
+                matchesTransport = showMultiMode;
+            } else {
+                matchesTransport = selectedSingleModes.has(mode);
+            }
+
             const matchesClass = renderCardFare(card);
 
             card.hidden = !(matchesTransport && matchesClass);
 
             if (!card.hidden) visibleCount++;
         });
+
+        sortResultCards();
 
         setText(
             "results-subtitle",
@@ -319,18 +789,23 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     filterControls.forEach(input => {
         input.addEventListener("change", () => {
-            const mode = input.dataset.filterMode;
+            const mode = input.dataset.filterMode.toLowerCase();
 
-            if (mode === "all") {
-                setTransportSelection(input.checked ? "all" : "none");
-            } else {
-                // Keep the transport filter single-choice.
+            if (mode === "all" && input.checked) {
+                // All is exclusive.
                 filterControls.forEach(other => {
-                    other.checked = other === input && input.checked;
+                    if (other !== allFilter) other.checked = false;
                 });
+            } else if (input.checked && allFilter) {
+                allFilter.checked = false;
+            }
 
-                if (!input.checked && allFilter) {
-                    allFilter.checked = false;
+            // If the user clears every checkbox, restore All.
+            if (!filterControls.some(control => control.checked)) {
+                if (allFilter) {
+                    allFilter.checked = true;
+                } else {
+                    setTransportSelection("all");
                 }
             }
 
@@ -338,16 +813,48 @@ document.addEventListener("DOMContentLoaded", async () => {
         });
     });
 
-    if (["flight", "train", "bus"].includes(transport)) {
-        setTransportSelection(transport);
-    } else {
-        setTransportSelection("all");
+    sortSelect?.addEventListener("change", sortResultCards);
+
+    // Apply the mode sent from the homepage.
+    setTransportSelection(transport);
+
+    // Apply the homepage's selected class to matching sections.
+    if (activeTravelClass !== "all") {
+        document.querySelectorAll("[data-class-section]").forEach(section => {
+            const mode = getSectionMode(section);
+            const requestedClass = getRequestedClassForMode(mode);
+
+            if (!requestedClass) return;
+
+            const match = getClassOptions(section).find(option =>
+                normalizeClass(option.dataset.class) === requestedClass
+            );
+
+            if (match) {
+                selectClass(section, match, { shouldSort: false });
+            }
+        });
     }
+
+    // Initialize every class section and calculate combo fares.
+    document.querySelectorAll("[data-class-section]").forEach(section => {
+        const selected = getSelectedOption(section);
+
+        if (selected) {
+            const card = section.closest(".JOURNEY-CARD[data-mode]");
+
+            if (card?.dataset.mode.toLowerCase() === "multimodal") {
+                updateItineraryTotal(card);
+            } else if (activeTravelClass === "all") {
+                selectClass(section, selected, { shouldSort: false });
+            }
+        }
+    });
 
     applyTransportFilters();
 
 
-    // FAVOURITE ROUTES —SAVED IN THIS BROWSER
+    // FAVOURITE ROUTES 
     
 
     const FAVOURITES_KEY = "yatripath-favourite-routes";
@@ -371,7 +878,8 @@ document.addEventListener("DOMContentLoaded", async () => {
             origin.toLowerCase(),
             destination.toLowerCase(),
             departure,
-            card.dataset.mode.toLowerCase()
+            card.dataset.mode.toLowerCase(),
+            card.dataset.routeId || card.dataset.itinerary || ""
         ].join("|");
     }
 
@@ -383,6 +891,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             "aria-label",
             saved ? "Remove from favourites" : "Mark as favourite"
         );
+
         button.title = saved
             ? "Remove from favourites"
             : "Mark as favourite";
@@ -390,7 +899,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (icon) {
             icon.classList.toggle("fa-solid", saved);
             icon.classList.toggle("fa-regular", !saved);
-            icon.classList.toggle("fa-heart", true);
+            icon.classList.add("fa-heart");
         }
     }
 
@@ -398,10 +907,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         const card = button.closest(".JOURNEY-CARD[data-mode]");
         if (!card) return;
 
-        updateFavouriteButton(
-            button,
-            favourites.includes(routeKey(card))
-        );
+        updateFavouriteButton(button, favourites.includes(routeKey(card)));
 
         button.addEventListener("click", () => {
             const key = routeKey(card);
@@ -426,52 +932,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
 
 
-    // TRAIN CLASS SELECTION
-   
-
-    document.querySelectorAll(".JOURNEY-CARD[data-mode='train']")
-        .forEach(card => {
-            const options = [
-                ...card.querySelectorAll(".TRAIN-CLASS-OPTION")
-            ];
-
-            const details = card.querySelector(".TRAIN-SELECTED-DETAILS");
-
-            function selectTrainClass(button) {
-                options.forEach(option => {
-                    const selected = option === button;
-
-                    option.classList.toggle("is-selected", selected);
-                    option.setAttribute("aria-pressed", String(selected));
-                });
-
-                card.dataset.option = button.dataset.class;
-                card.dataset.fare = button.dataset.fare;
-                card.dataset.seats = button.dataset.seats;
-
-                if (details) {
-                    details.textContent =
-                        `Selected: ${button.dataset.class} · ` +
-                        `₹${Number(button.dataset.fare).toLocaleString("en-IN")} · ` +
-                        `${button.dataset.seats} demo seats`;
-                }
-            }
-
-            options.forEach(button => {
-                button.addEventListener("click", () => {
-                    selectTrainClass(button);
-                });
-            });
-
-            const initiallySelected =
-                options.find(option => option.classList.contains("is-selected")) ||
-                options[0];
-
-            if (initiallySelected) {
-                selectTrainClass(initiallySelected);
-            }
-        });
-
+    // Train, bus, and flight class selection is handled via [data-class-section] above.
     
     // LIGHT / DARK THEME
  
@@ -486,8 +947,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     function updateThemeButton() {
         if (!themeToggle) return;
 
-        const dark =
-            document.documentElement.dataset.theme === "dark";
+        const dark = document.documentElement.dataset.theme === "dark";
 
         themeToggle.setAttribute(
             "aria-label",
@@ -505,9 +965,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     updateThemeButton();
 
     themeToggle?.addEventListener("click", () => {
-        const current =
-            document.documentElement.dataset.theme || "light";
-
+        const current = document.documentElement.dataset.theme || "light";
         const next = current === "dark" ? "light" : "dark";
 
         document.documentElement.dataset.theme = next;
@@ -520,31 +978,73 @@ document.addEventListener("DOMContentLoaded", async () => {
     // EDIT SEARCH
 
     document.getElementById("edit-search")?.addEventListener("click", () => {
-        window.location.href =
-            `index.html?${params.toString()}`;
+        window.location.href = `index.html?${params.toString()}`;
     });
 
    
     // BOOKING HANDOFF — DEMO UNTIL BACKEND INTEGRATION
-  
     document.querySelectorAll(".BOOK-BTN").forEach(button => {
         button.addEventListener("click", () => {
             const card = button.closest(".JOURNEY-CARD[data-mode]");
             if (!card) return;
+
+            const mode = (card.dataset.mode || "").toLowerCase();
+
+            const sections = [
+                ...card.querySelectorAll("[data-class-section]")
+            ];
+
+            const legs = sections
+                .map(section => {
+                    const selection = getSectionSelection(section);
+                    if (!selection) return null;
+
+                    const leg = section.closest("[data-leg-mode]");
+                    const legMode = selection.mode;
+
+                    return {
+                        mode: legMode,
+                        travelClass: selection.travelClass,
+                        selectedDemoOption: selection.optionKey,
+                        demoFare: selection.fare,
+                        seats: selection.seats,
+                        origin: leg?.dataset.origin || null,
+                        destination: leg?.dataset.destination || null
+                    };
+                })
+                .filter(Boolean);
+
+            const totalFare = legs.length
+                ? legs.reduce((sum, leg) => sum + leg.demoFare, 0)
+                : (Number(card.dataset.fare) || null);
+
+            const singleSelection = legs.length === 1 ? legs[0] : null;
 
             const pendingBooking = {
                 origin,
                 destination,
                 departure,
                 returnDate,
-                transport: card.dataset.mode,
+                transport: mode,
                 travellers: travellerCount,
+                adults,
+                children,
+                infants,
 
-                selectedClass: travelClass,
-                selectedDemoOption: card.dataset.option || null,
-                demoFare: card.dataset.fare
-                ? Number(card.dataset.fare)
-                : null,
+                selectedClass: singleSelection
+                    ? `${singleSelection.mode}:${singleSelection.selectedDemoOption}`
+                    : (legs.length ? null : activeTravelClass),
+
+                selectedDemoOption: singleSelection
+                    ? singleSelection.selectedDemoOption
+                    : (card.dataset.option || null),
+
+                legs,
+                demoFare: totalFare,
+                isDemoFare: !card.dataset.live,
+
+                routeId: card.dataset.routeId || null,
+                itineraryId: card.dataset.itinerary || null,
 
                 returnTo: window.location.pathname + window.location.search
             };

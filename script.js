@@ -1,7 +1,7 @@
 const savedTheme = localStorage.getItem("travelleon-theme");
 const initialTheme = savedTheme || "light";
 const themeButton = document.querySelector("#theme-toggle");
-const themeIcon = themeButton.querySelector("i");
+const themeIcon = themeButton?.querySelector("i");
 
 document.documentElement.dataset.theme = initialTheme;
 
@@ -37,19 +37,14 @@ themeButton.addEventListener("click", function () {
         themeIcon.className = "fa-regular fa-sun";
         themeIcon.style.transform = "rotate(180deg)";
 
-        themeButton.setAttribute(
-            "aria-label",
-            "Switch to light theme"
-        );
-    }
-    localStorage.setItem(
-    "travelleon-theme",
-    document.documentElement.dataset.theme
-);
+    localStorage.setItem("travelleon-theme", nextTheme);
 });
 
 
-/*NAVBAR HIDE IN MOBILE*/
+/* =====================================
+   NAVBAR HIDE IN MOBILE
+===================================== */
+
 const mobileMenuButton = document.querySelector("#mobile-menu-toggle");
 const navbar = document.querySelector(".NAVBAR");
 const navMenu = document.querySelector("#nav-menu");
@@ -62,13 +57,13 @@ function closeMobileMenu() {
     mobileMenuButton.setAttribute("aria-label", "Open navigation menu");
 
     const icon = mobileMenuButton.querySelector("i");
-
     if (icon) {
         icon.className = "fa-solid fa-bars";
     }
 }
 
 mobileMenuButton?.addEventListener("click", () => {
+    if (!navbar) return;
     const isOpen = navbar.classList.toggle("MOBILE-MENU-OPEN");
 
     mobileMenuButton.setAttribute("aria-expanded", String(isOpen));
@@ -78,7 +73,6 @@ mobileMenuButton?.addEventListener("click", () => {
     );
 
     const icon = mobileMenuButton.querySelector("i");
-
     if (icon) {
         icon.className = isOpen
             ? "fa-solid fa-xmark"
@@ -104,9 +98,10 @@ window.addEventListener("resize", () => {
 
 
 /* =====================================
-   TRAVELLER POPUP 
+   TRAVELLER POPUP
 ===================================== */
 
+const travellerField = document.querySelector(".TRAVELLER-FIELD");
 const travellerTrigger = document.querySelector("#traveller-trigger");
 const travellerPopup = document.querySelector("#traveller-popup");
 const travellerSummary = document.querySelector("#traveller-summary");
@@ -114,37 +109,76 @@ const travelClassSelect = document.querySelector("#travel-class");
 const applyTravellerButton = document.querySelector("#apply-travellers");
 const passengerTotal = document.querySelector("#passenger-total");
 
-// Hidden form inputs
 const totalTravellersInput = document.querySelector("#travellers");
 const adultsInput = document.querySelector("#adults");
 const childrenInput = document.querySelector("#children");
 const infantsInput = document.querySelector("#infants");
 
-// Current selections inside the popup
 const passengerCounts = {
     adults: 1,
     children: 0,
     infants: 0
 };
 
-// Last selections confirmed by Apply
 let appliedCounts = { ...passengerCounts };
-let appliedClass = travelClassSelect?.value || "Economy";
+let appliedClass = "all";
 
+function getSelectedClassLabel() {
+    return travelClassSelect?.selectedOptions?.[0]?.textContent?.trim() || "All classes";
+}
 
-/* OPEN AND CLOSE POPUP */
+function renderTravellerSummary() {
+    const total =
+        appliedCounts.adults +
+        appliedCounts.children +
+        appliedCounts.infants;
+
+    const parts = [];
+    if (appliedCounts.adults > 0) {
+        parts.push(`${appliedCounts.adults} Adult${appliedCounts.adults === 1 ? "" : "s"}`);
+    }
+    if (appliedCounts.children > 0) {
+        parts.push(`${appliedCounts.children} Child${appliedCounts.children === 1 ? "" : "ren"}`);
+    }
+    if (appliedCounts.infants > 0) {
+        parts.push(`${appliedCounts.infants} Infant${appliedCounts.infants === 1 ? "" : "s"}`);
+    }
+
+    if (travellerSummary) {
+        travellerSummary.textContent = `${parts.join(", ")} · ${getSelectedClassLabel()}`;
+    }
+
+    if (totalTravellersInput) totalTravellersInput.value = total;
+    if (adultsInput) adultsInput.value = appliedCounts.adults;
+    if (childrenInput) childrenInput.value = appliedCounts.children;
+    if (infantsInput) infantsInput.value = appliedCounts.infants;
+}
 
 function openTravellerPopup() {
     if (!travellerPopup || !travellerTrigger) return;
 
+    Object.assign(passengerCounts, appliedCounts);
+    if (travelClassSelect) travelClassSelect.value = appliedClass;
+    updatePassengerButtons();
+    updatePassengerTotal();
+
     travellerPopup.hidden = false;
+    travellerField?.classList.add("is-open");
     travellerTrigger.setAttribute("aria-expanded", "true");
 }
 
-function closeTravellerPopup() {
+function closeTravellerPopup({ discardChanges = true } = {}) {
     if (!travellerPopup || !travellerTrigger) return;
 
+    if (discardChanges) {
+        Object.assign(passengerCounts, appliedCounts);
+        if (travelClassSelect) travelClassSelect.value = appliedClass;
+        updatePassengerButtons();
+        updatePassengerTotal();
+    }
+
     travellerPopup.hidden = true;
+    travellerField?.classList.remove("is-open");
     travellerTrigger.setAttribute("aria-expanded", "false");
 }
 
@@ -206,14 +240,9 @@ function updateTravelClassOptions(preferredValue = "all") {
     if (!classSelect) return;
 
     const mode = getSelectedTransport();
-
-    let availableClasses;
-
-    if (mode === "all") {
-        availableClasses = Object.values(classesByTransport).flat();
-    } else {
-        availableClasses = classesByTransport[mode] || [];
-    }
+    const availableClasses = mode === "all"
+        ? Object.values(classesByTransport).flat()
+        : (classesByTransport[mode] || []);
 
     classSelect.replaceChildren();
 
@@ -232,11 +261,11 @@ function updateTravelClassOptions(preferredValue = "all") {
         classSelect.appendChild(option);
     });
 
-    const valueExists = [...classSelect.options].some(
-        option => option.value === preferredValue
+    const matchedOption = [...classSelect.options].find(
+        option => option.value.toLowerCase() === String(preferredValue).toLowerCase()
     );
 
-    classSelect.value = valueExists ? preferredValue : "all";
+    classSelect.value = matchedOption ? matchedOption.value : "all";
 
     if (classHelp) {
         classHelp.textContent = mode === "all"
@@ -249,31 +278,27 @@ transportRadios.forEach(radio => {
     radio.addEventListener("change", () => {
         if (radio.checked) {
             updateTravelClassOptions("all");
+            appliedClass = classSelect?.value || "all";
+            renderTravellerSummary();
         }
     });
 });
 
-// Initialise the class dropdown.
-updateTravelClassOptions();
-/* RESTORE SEARCH DETAILS WHEN EDIT SEARCH IS CLICKED */
+
+/* =========================================
+   RESTORE SEARCH DETAILS WHEN EDIT SEARCH IS CLICKED
+========================================= */
 
 const incomingParams = new URLSearchParams(window.location.search);
 
 if (incomingParams.has("transport")) {
     const incomingTransport = incomingParams.get("transport");
-
-    const matchingRadio = transportRadios.find(
-        radio => radio.value === incomingTransport
-    );
-
-    if (matchingRadio) {
-        matchingRadio.checked = true;
-    }
+    const matchingRadio = transportRadios.find(radio => radio.value === incomingTransport);
+    if (matchingRadio) matchingRadio.checked = true;
 }
 
-updateTravelClassOptions(
-    incomingParams.get("travelClass") || "all"
-);
+updateTravelClassOptions(incomingParams.get("travelClass") || "all");
+appliedClass = classSelect?.value || "all";
 
 const restoredOrigin = document.querySelector("#origin");
 const restoredDestination = document.querySelector("#destination");
@@ -283,18 +308,28 @@ const restoredReturn = document.querySelector("#return-date");
 if (restoredOrigin && incomingParams.has("origin")) {
     restoredOrigin.value = incomingParams.get("origin");
 }
-
 if (restoredDestination && incomingParams.has("destination")) {
     restoredDestination.value = incomingParams.get("destination");
 }
-
 if (restoredDeparture && incomingParams.has("departure")) {
     restoredDeparture.value = incomingParams.get("departure");
 }
-
 if (restoredReturn && incomingParams.has("returnDate")) {
     restoredReturn.value = incomingParams.get("returnDate");
 }
+
+const restoredAdults = Number(incomingParams.get("adults"));
+const restoredChildren = Number(incomingParams.get("children"));
+const restoredInfants = Number(incomingParams.get("infants"));
+
+if (restoredAdults >= 1) passengerCounts.adults = restoredAdults;
+if (restoredChildren >= 0 && incomingParams.has("children")) passengerCounts.children = restoredChildren;
+if (restoredInfants >= 0 && incomingParams.has("infants")) {
+    passengerCounts.infants = Math.min(restoredInfants, passengerCounts.adults);
+}
+
+appliedCounts = { ...passengerCounts };
+
 
 /* UPDATE PASSENGER TOTAL */
 
@@ -337,24 +372,18 @@ function updatePassengerButtons() {
 document.querySelectorAll(".COUNT-OPTIONS").forEach(group => {
     group.addEventListener("click", event => {
         const button = event.target.closest("button[data-count]");
-
         if (!button) return;
 
         const type = group.dataset.passenger;
-
         if (!Object.prototype.hasOwnProperty.call(passengerCounts, type)) {
             return;
         }
 
         let count;
 
-        // Handle 9+ adults or 6+ children/infants
         if (button.dataset.count === "more") {
             const minimum = type === "adults" ? 10 : 7;
-
-            const answer = prompt(
-                `Enter the number of ${type} (${minimum}–99):`
-            );
+            const answer = prompt(`Enter the number of ${type} (${minimum}–99):`);
 
             if (answer === null) return;
 
@@ -373,13 +402,11 @@ document.querySelectorAll(".COUNT-OPTIONS").forEach(group => {
             count = Number(button.dataset.count);
         }
 
-        // Infants cannot outnumber adults
         if (type === "infants" && count > passengerCounts.adults) {
             alert("The number of infants cannot exceed the number of adults.");
             return;
         }
 
-        // Don't reduce adults below the current infant count
         if (type === "adults" && count < passengerCounts.infants) {
             alert("Please reduce the infant count before reducing adults.");
             return;
@@ -397,47 +424,10 @@ document.querySelectorAll(".COUNT-OPTIONS").forEach(group => {
 
 applyTravellerButton?.addEventListener("click", () => {
     appliedCounts = { ...passengerCounts };
-    appliedClass = travelClassSelect?.value || "Economy";
-
-    const total =
-        appliedCounts.adults +
-        appliedCounts.children +
-        appliedCounts.infants;
-
-    const parts = [];
-
-    if (appliedCounts.adults > 0) {
-        parts.push(
-            `${appliedCounts.adults} Adult${appliedCounts.adults === 1 ? "" : "s"}`
-        );
-    }
-
-    if (appliedCounts.children > 0) {
-        parts.push(
-            `${appliedCounts.children} Child${appliedCounts.children === 1 ? "" : "ren"}`
-        );
-    }
-
-    if (appliedCounts.infants > 0) {
-        parts.push(
-            `${appliedCounts.infants} Infant${appliedCounts.infants === 1 ? "" : "s"}`
-        );
-    }
-
-    if (travellerSummary) {
-        travellerSummary.textContent =
-            `${parts.join(", ")} · ${appliedClass}`;
-    }
-
-    // Update hidden inputs for form submission
-    if (totalTravellersInput) totalTravellersInput.value = total;
-    if (adultsInput) adultsInput.value = appliedCounts.adults;
-    if (childrenInput) childrenInput.value = appliedCounts.children;
-    if (infantsInput) infantsInput.value = appliedCounts.infants;
-
-    closeTravellerPopup();
+    appliedClass = travelClassSelect?.value || "all";
+    renderTravellerSummary();
+    closeTravellerPopup({ discardChanges: false });
 });
-
 
 const travellerCloseButton = document.querySelector("#traveller-close");
 
@@ -471,16 +461,16 @@ document.addEventListener("keydown", event => {
 });
 
 
-/* INITIALISE */
+/* INITIALISE TRAVELLER STATE */
 
 updatePassengerButtons();
 updatePassengerTotal();
+renderTravellerSummary();
 
 
-
-
-
-//swap button working
+/* =========================================
+   SWAP LOCATIONS & SEARCH SUBMIT
+========================================= */
 
 const swapButton = document.querySelector("#swap-locations");
 const originInput = document.querySelector("#origin");
@@ -494,24 +484,17 @@ swapButton?.addEventListener("click", () => {
     originInput.value = destinationInput.value;
     destinationInput.value = previousOrigin;
 
-    // Notify any other listeners that the values changed
     originInput.dispatchEvent(new Event("input", { bubbles: true }));
     destinationInput.dispatchEvent(new Event("input", { bubbles: true }));
     originInput.dispatchEvent(new Event("change", { bubbles: true }));
     destinationInput.dispatchEvent(new Event("change", { bubbles: true }));
 });
 
-
-//destination and start cant be same
-
 const journeyForm = document.querySelector("#journey-search");
-
-
 
 journeyForm?.addEventListener("submit", (event) => {
     event.preventDefault();
 
-    
     const origin = originInput.value.trim();
     const destination = destinationInput.value.trim();
     const departureInput = document.querySelector("#departure");
@@ -532,11 +515,7 @@ journeyForm?.addEventListener("submit", (event) => {
         return;
     }
 
-    if (
-        origin.localeCompare(destination, undefined, {
-            sensitivity: "base"
-        }) === 0
-    ) {
+    if (origin.localeCompare(destination, undefined, { sensitivity: "base" }) === 0) {
         alert("Your destination must be different from your starting city.");
         destinationInput.focus();
         return;
@@ -548,25 +527,33 @@ journeyForm?.addEventListener("submit", (event) => {
         return;
     }
 
-    const selectedTransport =
-    document.querySelector('input[name="transport"]:checked')?.value || "all";
-    // Build the URL with the user's search details.
-const params = new URLSearchParams({
-    origin: origin,
-    destination: destination,
-    departure: departureDate,
-    returnDate: returnDate?.value || "",
-    travellers: travellers?.value || "1",
-    adults: document.querySelector("#adults")?.value || "1",
-    children: document.querySelector("#children")?.value || "0",
-    infants: document.querySelector("#infants")?.value || "0",
-    transport: getSelectedTransport(),
-    travelClass: travelClass?.value || "all"
-});
+    if (departureDate < getTodayDate()) {
+        alert("Departure date cannot be in the past.");
+        departureInput.focus();
+        return;
+    }
 
-window.location.href = `search.html?${params.toString()}`;
-});
+    if (returnDate?.value && returnDate.value < departureDate) {
+        alert("Return date cannot be earlier than your departure date.");
+        returnDate.focus();
+        return;
+    }
 
+    const params = new URLSearchParams({
+        origin,
+        destination,
+        departure: departureDate,
+        returnDate: returnDate?.value || "",
+        travellers: travellers?.value || "1",
+        adults: document.querySelector("#adults")?.value || "1",
+        children: document.querySelector("#children")?.value || "0",
+        infants: document.querySelector("#infants")?.value || "0",
+        transport: getSelectedTransport(),
+        travelClass: travelClass?.value || "all"
+    });
+
+    window.location.href = `search.html?${params.toString()}`;
+});
 
 
 /* =========================================
@@ -576,18 +563,14 @@ window.location.href = `search.html?${params.toString()}`;
 const dateDepartureInput = document.querySelector("#departure");
 const dateReturnInput = document.querySelector("#return-date");
 
-// Get today's date in local time (YYYY-MM-DD).
 function getTodayDate() {
     const today = new Date();
-
     const year = today.getFullYear();
     const month = String(today.getMonth() + 1).padStart(2, "0");
     const day = String(today.getDate()).padStart(2, "0");
-
     return `${year}-${month}-${day}`;
 }
 
-// Set the earliest allowed departure and return dates.
 function updateDateLimits() {
     const today = getTodayDate();
 
@@ -596,28 +579,21 @@ function updateDateLimits() {
     }
 
     if (dateReturnInput) {
-        // Return cannot be before departure, or before today.
-        dateReturnInput.min =
-            dateDepartureInput?.value || today;
+        dateReturnInput.min = dateDepartureInput?.value || today;
 
-        // Clear an invalid return date if departure changes.
-        if (
-            dateReturnInput.value &&
-            dateReturnInput.value < dateReturnInput.min
-        ) {
+        if (dateReturnInput.value && dateReturnInput.value < dateReturnInput.min) {
             dateReturnInput.value = "";
         }
     }
 }
 
-// Apply the limits when the page loads.
 updateDateLimits();
-
-// Update the return calendar when departure changes.
 dateDepartureInput?.addEventListener("change", updateDateLimits);
 
-//LOGIN
 
+/* =========================================
+   LOGIN / SIGN UP VIEW
+========================================= */
 
 const authView = document.getElementById("auth-view");
 const backHome = document.getElementById("back-home");
@@ -635,45 +611,57 @@ const loginButton = document.querySelector(".LOGIN-BTN");
 const signupPassword = document.getElementById("signup-password");
 const signupDob = document.getElementById("signup-dob");
 
-// Target the existing homepage elements once.
 const homeHeader = document.querySelector("header");
 const homeMain = document.querySelector("main");
 
 function setAuthMode(mode) {
     const isLogin = mode === "login";
 
-    loginForm.hidden = !isLogin;
-    signupForm.hidden = isLogin;
+    if (loginForm) loginForm.hidden = !isLogin;
+    if (signupForm) signupForm.hidden = isLogin;
 
-    loginTab.classList.toggle("ACTIVE", isLogin);
-    signupTab.classList.toggle("ACTIVE", !isLogin);
+    loginTab?.classList.toggle("ACTIVE", isLogin);
+    signupTab?.classList.toggle("ACTIVE", !isLogin);
 
-    authHeading.textContent = isLogin
-        ? "Welcome back!"
-        : "Join Us Today!";
+    if (authHeading) {
+        authHeading.textContent = isLogin ? "Welcome back!" : "Join Us Today!";
+    }
 
-    authSubtitle.textContent = isLogin
-        ? "Sign in to continue your journey."
-        : "Create your account and plan your next adventure.";
+    if (authSubtitle) {
+        authSubtitle.textContent = isLogin
+            ? "Sign in to continue your journey."
+            : "Create your account and plan your next adventure.";
+    }
 
-    authMessage.textContent = "";
+    if (authMessage) authMessage.textContent = "";
 }
 
-loginTab.addEventListener("click", () => setAuthMode("login"));
-signupTab.addEventListener("click", () => setAuthMode("signup"));
-//jekhan theke ase sekhane jate fire jai
-backHome.addEventListener("click", (event) => {
+loginTab?.addEventListener("click", () => setAuthMode("login"));
+signupTab?.addEventListener("click", () => setAuthMode("signup"));
+
+// Return to search page (with query params) if arriving from search, otherwise homepage
+backHome?.addEventListener("click", (event) => {
     event.preventDefault();
 
-    const cameFromSearch =
-        document.referrer.includes("search.html");
+    try {
+        const pending = JSON.parse(
+            sessionStorage.getItem("yatripath-pending-booking") || "null"
+        );
+        if (pending?.returnTo && pending.returnTo.includes("search.html")) {
+            window.location.href = pending.returnTo;
+            return;
+        }
+    } catch {
+        // Ignore storage parse errors
+    }
 
-    if (cameFromSearch) {
-        window.location.href = "search.html";
+    if (document.referrer.includes("search.html")) {
+        window.location.href = document.referrer;
     } else {
         hideAuthPage();
     }
 });
+
 loginButton?.addEventListener("click", (event) => {
     event.preventDefault();
     showAuthPage("login");
@@ -684,14 +672,13 @@ signupButton?.addEventListener("click", (event) => {
     showAuthPage("signup");
 });
 
-// Eye emoji password visibility toggle.
+// Password visibility toggle
 document.querySelectorAll(".AUTH-TOGGLE").forEach((button) => {
     button.addEventListener("click", () => {
         const field = document.getElementById(button.dataset.password);
         if (!field) return;
 
         const showing = field.type === "text";
-
         field.type = showing ? "password" : "text";
 
         button.innerHTML = showing
@@ -706,33 +693,13 @@ document.querySelectorAll(".AUTH-TOGGLE").forEach((button) => {
     });
 });
 
-// Password requirements.
+// Password requirements
 const passwordRules = [
-    {
-        id: "rule-length",
-        test: (value) => value.length >= 8,
-        label: "At least 8 characters"
-    },
-    {
-        id: "rule-upper",
-        test: (value) => /[A-Z]/.test(value),
-        label: "One uppercase letter (A–Z)"
-    },
-    {
-        id: "rule-lower",
-        test: (value) => /[a-z]/.test(value),
-        label: "One lowercase letter (a–z)"
-    },
-    {
-        id: "rule-number",
-        test: (value) => /[0-9]/.test(value),
-        label: "One number (0–9)"
-    },
-    {
-        id: "rule-special",
-        test: (value) => /[^A-Za-z0-9]/.test(value),
-        label: "One special character (!@#$...)"
-    }
+    { id: "rule-length", test: (value) => value.length >= 8, label: "At least 8 characters" },
+    { id: "rule-upper", test: (value) => /[A-Z]/.test(value), label: "One uppercase letter (A–Z)" },
+    { id: "rule-lower", test: (value) => /[a-z]/.test(value), label: "One lowercase letter (a–z)" },
+    { id: "rule-number", test: (value) => /[0-9]/.test(value), label: "One number (0–9)" },
+    { id: "rule-special", test: (value) => /[^A-Za-z0-9]/.test(value), label: "One special character (!@#$...)" }
 ];
 
 function checkPassword(value) {
@@ -742,8 +709,10 @@ function checkPassword(value) {
         const element = document.getElementById(rule.id);
         const passed = rule.test(value);
 
-        element.classList.toggle("PASS", passed);
-        element.textContent = `${passed ? "✓" : "○"} ${rule.label}`;
+        if (element) {
+            element.classList.toggle("PASS", passed);
+            element.textContent = `${passed ? "✓" : "○"} ${rule.label}`;
+        }
 
         if (!passed) allValid = false;
     });
@@ -753,42 +722,35 @@ function checkPassword(value) {
 
 const passwordRulesBox = document.getElementById("password-rules");
 
-signupPassword.addEventListener("input", () => {
+signupPassword?.addEventListener("input", () => {
     const hasTyped = signupPassword.value.length > 0;
-
-    passwordRulesBox.hidden = !hasTyped;
+    if (passwordRulesBox) passwordRulesBox.hidden = !hasTyped;
 
     if (hasTyped) {
         checkPassword(signupPassword.value);
     } else {
-        // Reset the rules when the field becomes empty.
         passwordRules.forEach((rule) => {
             const element = document.getElementById(rule.id);
-            element.classList.remove("PASS");
-            element.textContent = `○ ${rule.label}`;
+            if (element) {
+                element.classList.remove("PASS");
+                element.textContent = `○ ${rule.label}`;
+            }
         });
     }
 });
 
-// Prevent future birth dates.
-const today = new Date();
-const todayString = [
-    today.getFullYear(),
-    String(today.getMonth() + 1).padStart(2, "0"),
-    String(today.getDate()).padStart(2, "0")
-].join("-");
+// Prevent future birth dates
+const todayString = getTodayDate();
+if (signupDob) signupDob.max = todayString;
 
-signupDob.max = todayString;
-
-// OTP interface: delivery is not connected yet.
+// OTP interface (placeholder until backend integration)
 document.querySelectorAll("[data-otp]").forEach((button) => {
     button.addEventListener("click", () => {
         const type = button.dataset.otp;
 
         if (type === "email") {
             const email = document.getElementById("signup-email");
-
-            if (!email.checkValidity()) {
+            if (email && !email.checkValidity()) {
                 email.reportValidity();
                 return;
             }
@@ -796,16 +758,17 @@ document.querySelectorAll("[data-otp]").forEach((button) => {
 
         if (type === "phone") {
             const phone = document.getElementById("signup-phone");
-
-            if (!phone.value.trim() || !phone.checkValidity()) {
+            if (phone && (!phone.value.trim() || !phone.checkValidity())) {
                 phone.reportValidity();
                 return;
             }
         }
 
-        authMessage.textContent =
-            `The ${type} OTP service is not connected yet. ` +
-            "We'll enable code delivery after integrating the authentication backend.";
+        if (authMessage) {
+            authMessage.textContent =
+                `The ${type} OTP service is not connected yet. ` +
+                "We'll enable code delivery after integrating the authentication backend.";
+        }
     });
 });
 
@@ -878,18 +841,17 @@ function showAuthPage(mode = "login") {
     setAuthMode(mode);
 
     const targetHash = mode === "signup" ? "#signup" : "#login";
-
     if (window.location.hash !== targetHash) {
         history.replaceState(null, "", targetHash);
     }
 
-    // If already on the authentication page, just switch tabs.
     if (!authView.hidden) return;
 
+    clearTimeout(authTransitionTimer);
     homeHeader?.classList.add("PAGE-EXIT");
     homeMain?.classList.add("PAGE-EXIT");
 
-    setTimeout(() => {
+    authTransitionTimer = setTimeout(() => {
         homeHeader?.setAttribute("hidden", "");
         homeMain?.setAttribute("hidden", "");
 
@@ -918,9 +880,10 @@ function hideAuthPage() {
         window.location.pathname + window.location.search
     );
 
+    clearTimeout(authTransitionTimer);
     authView.classList.add("PAGE-EXIT");
 
-    setTimeout(() => {
+    authTransitionTimer = setTimeout(() => {
         authView.hidden = true;
         authView.classList.remove("PAGE-EXIT");
 
@@ -943,19 +906,6 @@ function hideAuthPage() {
     }, 220);
 }
 
-window.addEventListener("DOMContentLoaded", restorePageFromURL);
-
-//email address check
-function isValidEmail(email) {
-    const value = email.trim();
-
-    // Basic email format check
-    const emailPattern =
-        /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/;
-
-    return emailPattern.test(value);
-}
-
 function restorePageFromURL() {
     const hash = window.location.hash.toLowerCase();
 
@@ -968,29 +918,10 @@ function restorePageFromURL() {
     }
 }
 
+window.addEventListener("hashchange", restorePageFromURL);
+
 if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", restorePageFromURL);
 } else {
     restorePageFromURL();
 }
-
-function updateNavbar() {
-    const name = localStorage.getItem("userName");
-    const loggedIn = localStorage.getItem("token") && name;
-    signupButton.textContent = loggedIn ? "Hi, " + name : "Sign Up";
-    loginButton.textContent = loggedIn ? "Log out" : "Log In";
-}
-updateNavbar();
-
-//show the city from database
-async function loadCities() {
-    try {
-        const stations = await api("/stations");
-        const cities = [...new Set(stations.map(s => s.city))];
-        document.getElementById("city-suggestions").innerHTML =
-            cities.map(c => `<option value="${c}">`).join("");
-    } catch (err) {
-        console.error("Could not load cities:", err.message);
-    }
-}
-loadCities();
