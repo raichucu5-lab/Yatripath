@@ -69,18 +69,40 @@
     </ul>
 
     <!-- Right-side actions -->
-    <div class="NAV-ACTIONS">
+    <!-- Right-side actions -->
+<div class="NAV-ACTIONS">
+    <button class="THEME-BTN" id="theme-toggle" type="button" aria-label="Switch to dark theme">
+        <i class="fa-regular fa-moon"></i>
+    </button>
 
-        <button class="THEME-BTN" id="theme-toggle"
-                type="button" aria-label="Switch to dark theme">
-            <i class="fa-regular fa-moon"></i>
+    <a href="#" class="SIGNUP-BTN" id="signup-nav-btn">Sign Up</a>
+    <a href="#" class="LOGIN-BTN" id="login-nav-btn">Log In</a>
+
+    <div class="USER-NAV" id="user-nav" hidden>
+        <span id="user-greeting">Hi, User</span>
+        <button
+            type="button"
+            class="PROFILE-MENU-TOGGLE"
+            id="profile-menu-toggle"
+            aria-label="Open profile menu"
+            aria-expanded="false"
+            aria-controls="profile-dropdown">
+            <i class="fa-regular fa-circle-user" aria-hidden="true"></i>
         </button>
 
-        <a href="index.html#signup" class="SIGNUP-BTN">Sign Up</a>
-
-        <a href="index.html#login" class="LOGIN-BTN">Log In</a>
-
+        <div class="PROFILE-DROPDOWN" id="profile-dropdown" hidden>
+            <button type="button" id="edit-profile-btn">
+                <i class="fa-regular fa-user" aria-hidden="true"></i>
+                Edit Profile Details
+            </button>
+            <button type="button" id="logout-btn" class="PROFILE-LOGOUT-OPTION">
+                <i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i>
+                Log Out
+            </button>
+        </div>
     </div>
+</div>
+
 
     </div>
             </nav>

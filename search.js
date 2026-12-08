@@ -178,16 +178,20 @@ document.addEventListener("DOMContentLoaded", async () => {
             .insertAdjacentHTML("afterend", html);
     }
 
-    if (params.get("origin") && params.get("destination")) {
+        if (params.get("origin") && params.get("destination")) {
         try {
-            renderRoutes(await api(
+            const routes = await api(
                 `/search?origin=${encodeURIComponent(origin)}` +
                 `&destination=${encodeURIComponent(destination)}`
-            ));
+            );
+            if (Array.isArray(routes) && routes.length > 0) {
+                renderRoutes(routes);
+            }
         } catch (err) {
             console.error("Search failed, showing demo cards:", err.message);
         }
     }
+
 
     const mobileMenuButton = document.querySelector("#mobile-menu-toggle");
     const navbar = document.querySelector(".NAVBAR");
@@ -787,12 +791,16 @@ document.addEventListener("DOMContentLoaded", async () => {
         );
     }
 
-    filterControls.forEach(input => {
+        filterControls.forEach(input => {
         input.addEventListener("change", () => {
             const mode = input.dataset.filterMode.toLowerCase();
 
+            // Reset mode-specific class filter when user manually changes transport filters
+            if (activeTravelClass !== "all") {
+                activeTravelClass = "all";
+            }
+
             if (mode === "all" && input.checked) {
-                // All is exclusive.
                 filterControls.forEach(other => {
                     if (other !== allFilter) other.checked = false;
                 });
@@ -800,7 +808,6 @@ document.addEventListener("DOMContentLoaded", async () => {
                 allFilter.checked = false;
             }
 
-            // If the user clears every checkbox, restore All.
             if (!filterControls.some(control => control.checked)) {
                 if (allFilter) {
                     allFilter.checked = true;
@@ -812,6 +819,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             applyTransportFilters();
         });
     });
+
 
     sortSelect?.addEventListener("change", sortResultCards);
 
@@ -1057,4 +1065,85 @@ document.addEventListener("DOMContentLoaded", async () => {
             window.location.href = "index.html#login";
         });
     });
+
+    document.getElementById("footer-profile")?.addEventListener("click", (e) => {
+        e.preventDefault();
+        window.location.href = localStorage.getItem("token")
+            ? "index.html#profile"
+            : "index.html#login";
+    });
+
+
+/* ===== PROFILE MENU ON SEARCH PAGE ===== */
+
+const navActions = document.querySelector(".NAV-ACTIONS");
+const userNav = document.getElementById("user-nav");
+const greeting = document.getElementById("user-greeting");
+const menuToggle = document.getElementById("profile-menu-toggle");
+const dropdown = document.getElementById("profile-dropdown");
+
+const signupNav = navActions?.querySelector(".SIGNUP-BTN");
+const loginNav = navActions?.querySelector(".LOGIN-BTN");
+
+let storedProfile = {};
+
+try {
+    storedProfile = JSON.parse(
+        localStorage.getItem("userProfile") || "{}"
+    );
+} catch {
+    storedProfile = {};
+}
+
+const token = localStorage.getItem("token");
+const displayName =
+    storedProfile.full_name || localStorage.getItem("userName") || "";
+
+const loggedIn = Boolean(token && displayName);
+
+if (signupNav) signupNav.hidden = loggedIn;
+if (loginNav) loginNav.hidden = loggedIn;
+if (userNav) userNav.hidden = !loggedIn;
+
+if (loggedIn && greeting) {
+    greeting.textContent =
+        `Hi, ${displayName.trim().split(/\s+/)[0] || "Traveller"}`;
+}
+
+function closeSearchProfileMenu() {
+    if (!dropdown || !menuToggle) return;
+
+    dropdown.hidden = true;
+    menuToggle.setAttribute("aria-expanded", "false");
+    menuToggle.setAttribute("aria-label", "Open profile menu");
+}
+
+menuToggle?.addEventListener("click", () => {
+    const opening = dropdown.hidden;
+
+    dropdown.hidden = !opening;
+    menuToggle.setAttribute("aria-expanded", String(opening));
+    menuToggle.setAttribute(
+        "aria-label",
+        opening ? "Close profile menu" : "Open profile menu"
+    );
+});
+
+document.addEventListener("click", event => {
+    if (userNav && !userNav.contains(event.target)) {
+        closeSearchProfileMenu();
+    }
+});
+
+document.getElementById("edit-profile-btn")?.addEventListener("click", () => {
+    window.location.href = "index.html#profile";
+});
+
+document.getElementById("logout-btn")?.addEventListener("click", () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("userName");
+    localStorage.removeItem("userProfile");
+    window.location.reload();
+});
+
 });

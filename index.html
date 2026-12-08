@@ -63,18 +63,40 @@
     </ul>
 
     <!-- Right-side actions -->
-    <div class="NAV-ACTIONS">
+    
+<a href="#" class="SIGNUP-BTN" id="signup-nav-btn">Sign Up</a>
+<a href="#" class="LOGIN-BTN" id="login-nav-btn">Log In</a>
 
-        <button class="THEME-BTN" id="theme-toggle"
-                type="button" aria-label="Switch to dark theme">
-            <i class="fa-regular fa-moon"></i>
+<div class="USER-NAV" id="user-nav" hidden>
+    <span id="user-greeting">Hi, User</span>
+
+    <button
+        type="button"
+        class="PROFILE-MENU-TOGGLE"
+        id="profile-menu-toggle"
+        aria-label="Open profile menu"
+        aria-expanded="false"
+        aria-controls="profile-dropdown">
+        <i class="fa-regular fa-circle-user" aria-hidden="true"></i>
+    </button>
+
+    <div class="PROFILE-DROPDOWN" id="profile-dropdown" hidden>
+        <button type="button" id="edit-profile-btn">
+            <i class="fa-regular fa-user" aria-hidden="true"></i>
+            Edit Profile Details
         </button>
 
-        <a href="#" class="SIGNUP-BTN">Sign Up</a>
-
-        <a href="#" class="LOGIN-BTN">Log In</a>
-
+        <button
+            type="button"
+            id="logout-btn"
+            class="PROFILE-LOGOUT-OPTION">
+            <i class="fa-solid fa-arrow-right-from-bracket"
+               aria-hidden="true"></i>
+            Log Out
+        </button>
     </div>
+</div>
+
 
     </div>
             </nav>
@@ -437,6 +459,92 @@
 </section>
 </main>
 
+<section class="PROFILE-VIEW" id="profile-view" hidden>
+    <div class="PROFILE-CARD">
+        <a href="#" class="AUTH-BACK" id="profile-back-home">
+            ← Back to home
+        </a>
+
+        <div class="PROFILE-HEADER">
+            <div class="PROFILE-AVATAR" id="profile-avatar">A</div>
+            <div>
+                <p class="PROFILE-EYEBROW">YOUR ACCOUNT</p>
+                <h1 id="profile-heading">Profile details</h1>
+                <p class="PROFILE-ROLE">
+                    Manage your traveller information
+                </p>
+            </div>
+        </div>
+
+        <form id="profile-form" class="PROFILE-FORM">
+            <label for="profile-full-name">Full name</label>
+            <input
+                type="text"
+                id="profile-full-name"
+                autocomplete="name"
+                required>
+
+            <label for="profile-email-input">Email address</label>
+            <input
+                type="email"
+                id="profile-email-input"
+                autocomplete="email"
+                readonly>
+
+            <small class="PROFILE-HELP">
+                Email is linked to your login and cannot be changed here.
+            </small>
+
+            <label for="profile-phone-input">Phone number</label>
+            <input
+                type="tel"
+                id="profile-phone-input"
+                autocomplete="tel"
+                placeholder="Add your phone number">
+
+            <label for="profile-dob-input">Date of birth</label>
+            <input
+                type="date"
+                id="profile-dob-input"
+                autocomplete="bday">
+
+            <p
+                id="profile-message"
+                class="PROFILE-MESSAGE"
+                role="status"
+                aria-live="polite"></p>
+
+            <div class="PROFILE-ACTIONS">
+                <button
+                    type="submit"
+                    class="AUTH-SUBMIT PROFILE-PRIMARY-BTN">
+                    Save changes
+                </button>
+
+                <button
+                    type="button"
+                    class="PROFILE-CANCEL-BTN"
+                    id="profile-cancel-btn">
+                    Cancel
+                </button>
+
+                <button
+                    type="button"
+                    class="LOGOUT-BTN"
+                    id="profile-logout-btn">
+                    Log Out
+                </button>
+            </div>
+        </form>
+
+        <p class="PROFILE-LOCAL-NOTE">
+            Profile edits are saved in this browser only.
+            They are not sent to the server.
+        </p>
+    </div>
+</section>
+
+
 
 <!-- LOGIN / SIGN UP VIEW -->
 <section class="AUTH-VIEW" id="auth-view" hidden>
@@ -597,7 +705,6 @@
     </div>
 
 </section>
-
 
 
 
