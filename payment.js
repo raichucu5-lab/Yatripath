@@ -1,46 +1,43 @@
-// Needs, in the page <head> (before this file):
-//   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
-//   <script src="api.js"></script>
+// Needs api.js and https://checkout.razorpay.com/v1/checkout.js loaded first
 
-// 1) Called on booking.html after the user fills passenger details.
-//    `pending` is what search.js already saved in sessionStorage.
+// `pending` is the journey search.js saved in sessionStorage
 async function createBooking(pending, passengers) {
-  const leg = pending.legs[0];                       // single-mode booking
   return api("/bookings", {
     method: "POST",
     body: {
       route_id: Number(pending.routeId),
-      class_code: leg.travelClass,                   // e.g. "3a"
-      travel_date: pending.departure,                // "YYYY-MM-DD"
-      passengers,                                    // [{name, age, gender}]
-    },
-  });                                                // -> { pnr, total_amount, expires_at, ... }
+      class_code: pending.legs[0].travelClass,   // e.g. "3a"
+      travel_date: pending.departure,            // "YYYY-MM-DD"
+      passengers                                 // [{name, age, gender}]
+    }
+  });
 }
 
-// 2) Called when the user presses "Pay now".
-async function payForBooking(pnr, user) {
-  const o = await api(`/bookings/${pnr}/pay`, { method: "POST" });
+async function payForBooking(pnr, { user, onSuccess, onError, onDismiss }) {
+  if (typeof Razorpay !== "function") {
+    throw new Error("Razorpay Checkout did not load. Check your internet connection.");
+  }
 
-  const rzp = new Razorpay({
-    key: o.key_id,
-    order_id: o.order_id,
-    amount: o.amount,
-    currency: o.currency,
+  const order = await api(`/bookings/${pnr}/pay`, { method: "POST" });
+
+  const checkout = new Razorpay({
+    key: order.key_id,
+    order_id: order.order_id,
+    amount: order.amount,
+    currency: order.currency,
     name: "YatriPath",
-    description: `Booking ${o.pnr}`,
+    description: `Booking ${order.pnr}`,
     prefill: { name: user?.name, email: user?.email, contact: user?.phone },
-    handler: async (resp) => {
-      // resp = { razorpay_payment_id, razorpay_order_id, razorpay_signature }
+    handler: async (response) => {
       try {
-        await api("/payments/verify", { method: "POST", body: resp });
-        window.location.href = `ticket.html?pnr=${o.pnr}`;
-      } catch (e) {
-        alert("Payment received but confirmation failed: " + e.message +
-              ". Your booking will be confirmed shortly; check My Bookings.");
+        onSuccess(await api("/payments/verify", { method: "POST", body: response }));
+      } catch (error) {
+        onError(`Payment made but not verified (PNR ${order.pnr}): ${error.message}. Do not pay again.`);
       }
     },
-    modal: { ondismiss: () => console.log("Checkout closed") },
+    modal: { ondismiss: onDismiss }
   });
-  rzp.on("payment.failed", (r) => alert("Payment failed: " + r.error.description));
-  rzp.open();
+
+  checkout.on("payment.failed", (r) => console.warn("Payment failed:", r.error.description));
+  checkout.open();
 }

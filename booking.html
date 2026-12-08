@@ -194,7 +194,7 @@
                 <input id="contact-phone" name="contactPhone"
                   type="tel" autocomplete="tel"
                   inputmode="tel" placeholder="Enter phone number"
-                  pattern="[+]?[0-9 ()-]{7,20}" required>
+                  pattern="[+]?[0-9 \(\)\-]{7,20}" required>
               </div>
             </div>
           </section>
@@ -220,7 +220,7 @@
             Review booking <span aria-hidden="true">→</span>
           </button>
           <p class="booking-small-note">
-            No payment will be taken on this demo page.
+            Payments are in Razorpay test mode. No real money is charged.
           </p>
         </form>
       </section>
@@ -251,8 +251,7 @@
           </div>
 
           <p class="fare-disclaimer">
-            Displayed fares are estimates from the selected journey. Final pricing
-            and availability are not verified by this frontend demo.
+            The final amount is calculated by the server when you pay.
           </p>
         </section>
 
@@ -269,7 +268,7 @@
     <section id="booking-review" class="booking-card review-card" hidden>
       <span class="section-kicker">FINAL REVIEW</span>
       <h2>Review your booking</h2>
-      <p>Make sure everything is correct before confirming this demo booking.</p>
+      <p>Make sure everything is correct before you pay.</p>
 
       <div id="review-details"></div>
 
@@ -278,22 +277,19 @@
           Edit details
         </button>
         <button type="button" id="confirm-booking" class="booking-primary-btn">
-          Confirm demo booking →
+          Pay now →
         </button>
       </div>
     </section>
 
     <section id="booking-success" class="booking-card success-card" hidden>
       <div class="success-mark" aria-hidden="true">✓</div>
-      <span class="section-kicker">DEMO CONFIRMATION</span>
-      <h2>Your booking details are ready!</h2>
-      <p>
-        This is a frontend demonstration only. No ticket has been reserved,
-        and no payment has been processed.
-      </p>
+      <span class="section-kicker">CONFIRMATION</span>
+      <h2 id="success-title">Booking confirmed!</h2>
+      <p id="success-message"></p>
       <div class="demo-reference">
-        <span>Demo reference</span>
-        <strong id="demo-reference">YTP-DEMO</strong>
+        <span>PNR</span>
+        <strong id="booking-reference">-</strong>
       </div>
       <button type="button" id="new-booking" class="booking-primary-btn">
         Back to search
@@ -307,6 +303,8 @@
   </footer>
 
   <script src="api.js"></script>
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <script src="payment.js"></script>
   <script src="booking.js"></script>
 </body>
 </html>

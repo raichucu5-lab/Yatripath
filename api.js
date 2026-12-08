@@ -10,7 +10,7 @@ async function api(path, { method = "GET", body } = {}) {
       localStorage.removeItem("userName");
     }
     const err = await res.json().catch(() => ({}));
-    throw new Error(err.detail || "Request failed");
+    throw new Error(Array.isArray(err.detail) ? err.detail[0].msg : err.detail || "Request failed");
   }
   return res.json();
 }

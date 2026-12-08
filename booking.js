@@ -289,7 +289,18 @@
       autocomplete: "off"
     });
 
-    fields.appendChild(idField);
+    const genderField = document.createElement("div");
+    genderField.className = "booking-field";
+    genderField.innerHTML = `
+      <label for="passenger-${type}-${index}-gender">Gender</label>
+      <select id="passenger-${type}-${index}-gender" name="passenger-${type}-${index}-gender" required>
+        <option value="">Select</option>
+        <option value="male">Male</option>
+        <option value="female">Female</option>
+        <option value="other">Other</option>
+      </select>`;
+
+    fields.append(genderField, idField);
     block.appendChild(fields);
     return block;
   }
@@ -361,7 +372,8 @@
     ).map((block) => ({
       type: block.querySelector("h3")?.textContent || "Passenger",
       name: block.querySelector('input[name$="-name"]')?.value.trim() || "",
-      age: block.querySelector('input[name$="-age"]')?.value || ""
+      age: block.querySelector('input[name$="-age"]')?.value || "",
+      gender: block.querySelector('select[name$="-gender"]')?.value || ""
     }));
   }
 
@@ -404,7 +416,7 @@ form?.addEventListener("submit", (event) => {
   event.preventDefault();
   clearError();
 
-  form.querySelectorAll("input").forEach((input) => {
+  form.querySelectorAll("input, select").forEach((input) => {
     input.setAttribute("aria-invalid", String(!input.checkValidity()));
   });
 
@@ -443,21 +455,91 @@ form?.addEventListener("submit", (event) => {
   reviewSection?.scrollIntoView({ behavior: "smooth", block: "start" });
 });
 
+  // PNR of the unpaid booking, reused if the user closes Checkout and retries
+  let pendingPnr = null;
+  const payButton = $("confirm-booking");
+  const payLabel = payButton?.textContent;
+
+  function resetPayButton() {
+    if (!payButton) return;
+    payButton.disabled = false;
+    payButton.textContent = payLabel;
+  }
+
+  function goToLogin() {
+    sessionStorage.setItem("yatripath-auth-redirect", "booking.html");
+    window.location.href = "index.html#login";
+  }
+
   $("edit-booking")?.addEventListener("click", () => {
+    // Details may change, so release the seats held for the old booking
+    if (pendingPnr) {
+      api(`/bookings/${pendingPnr}/cancel`, { method: "POST" }).catch(console.warn);
+      pendingPnr = null;
+    }
+    clearError();
+    resetPayButton();
     if (reviewSection) reviewSection.hidden = true;
     form?.scrollIntoView({ behavior: "smooth", block: "start" });
   });
 
-  $("confirm-booking")?.addEventListener("click", () => {
-    // Explicitly a demo confirmation: no API call, booking, or payment.
-    const reference = "YTP-DEMO-" + Math.random().toString(36).slice(2, 8).toUpperCase();
-    setText("demo-reference", reference);
+  payButton?.addEventListener("click", async () => {
+    clearError();
 
-    if (reviewSection) reviewSection.hidden = true;
-    if (form) form.hidden = true;
-    if (successSection) successSection.hidden = false;
+    if (!localStorage.getItem("token")) return goToLogin();
 
-    successSection?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const travelClass = savedJourney.legs?.[0]?.travelClass;
+    if (!savedJourney.routeId || !travelClass || !savedJourney.departure) {
+      showError("Go back to search, pick a travel date, then choose a class on a live result.");
+      return;
+    }
+
+    payButton.disabled = true;
+    payButton.textContent = "Please wait...";
+
+    try {
+      if (!pendingPnr) {
+        const passengers = getPassengerData().map(({ name, age, gender }) => ({
+          name, age: Number(age), gender
+        }));
+        const booking = await createBooking(savedJourney, passengers);
+        pendingPnr = booking.pnr;
+        // Show the price calculated by the server
+        setText("fare-total", money(booking.total_amount));
+      }
+
+      await payForBooking(pendingPnr, {
+        user: {
+          name: $("contact-name")?.value.trim(),
+          email: $("contact-email")?.value.trim(),
+          phone: $("contact-phone")?.value.trim()
+        },
+        onSuccess: (booking) => {
+          pendingPnr = null;
+          setText("booking-reference", booking.pnr);
+          setText("success-title",
+            booking.status === "confirmed" ? "Booking confirmed!" : "Payment received");
+          setText("success-message",
+            booking.status === "confirmed"
+              ? "Your payment was verified and your seats are booked."
+              : "Seats were no longer available, so this payment needs a refund.");
+          if (reviewSection) reviewSection.hidden = true;
+          if (form) form.hidden = true;
+          if (successSection) successSection.hidden = false;
+          successSection?.scrollIntoView({ behavior: "smooth", block: "start" });
+        },
+        onError: (message) => {
+          showError(message);
+          resetPayButton();
+        },
+        onDismiss: resetPayButton
+      });
+    } catch (error) {
+      if (!localStorage.getItem("token")) return goToLogin();
+      if (/expired|Booking is/i.test(error.message)) pendingPnr = null;
+      showError(error.message);
+      resetPayButton();
+    }
   });
 
   $("new-booking")?.addEventListener("click", () => {

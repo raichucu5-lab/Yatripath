@@ -111,14 +111,15 @@ document.addEventListener("DOMContentLoaded", async () => {
             const departMinutes = h * 60 + m;
             const dayShift = Math.floor((departMinutes + r.duration_min) / 1440);
 
-            const trainClasses = r.transport === "train" ? `
-                <div class="TRAIN-CLASS-SECTION" data-class-section data-leg-mode="train"><div class="TRAIN-CLASS-GRID">
+            const prefix = r.transport.toUpperCase();
+            const classButtons = `
+                <div class="${prefix}-CLASS-SECTION" data-class-section data-leg-mode="${esc(r.transport)}"><div class="${prefix}-CLASS-GRID">
                     ${r.classes.map(c => {
                         const codeKey = normalizeClass(c.code);
-                        const isSelected = activeTravelClass === `train:${codeKey}`;
+                        const isSelected = activeTravelClass === `${r.transport}:${codeKey}`;
                         return `
                     <button type="button"
-                            class="TRAIN-CLASS-OPTION${isSelected ? " is-selected" : ""}"
+                            class="${prefix}-CLASS-OPTION${isSelected ? " is-selected" : ""}"
                             data-class="${esc(c.code)}"
                             data-label="${esc(c.label)}"
                             data-fare="${c.price}" data-seats="${c.seats}"
@@ -128,7 +129,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                         <small>${c.seats} seats</small>
                     </button>`;
                     }).join("")}
-                </div></div>` : "";
+                </div></div>`;
 
             return `
             <article class="JOURNEY-CARD" data-mode="${esc(r.transport)}"
@@ -158,7 +159,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                         <span class="ROUTE-CITY">${esc(r.destination)}</span>
                     </div>
                 </div>
-                ${trainClasses}
+                ${classButtons}
                 <div class="CARD-FARE" aria-live="polite">
                     <div class="CARD-FARE-INFO">
                         <span class="CARD-FARE-LABEL">Selected class fare</span>
