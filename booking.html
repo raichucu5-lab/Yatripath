@@ -65,10 +65,7 @@
                     type="button"
                     aria-label="Switch theme">
                     <i class="fa-regular fa-moon"></i>
-                </button>
-
-                <a href="index.html#signup" class="SIGNUP-BTN" id="signup-nav-btn">Sign Up</a>
-                <a href="index.html#login" class="LOGIN-BTN" id="login-nav-btn">Log In</a>
+            </button>
 
                 <div class="USER-NAV" id="user-nav" hidden>
                     <span id="user-greeting">Hi, User</span>
@@ -105,6 +102,11 @@
 
   <main class="booking-main">
     <section class="booking-heading">
+            <a href="search.html" class="booking-back-link" id="booking-back-link">
+        <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+        Back to search results
+      </a>
+<br>
       <span class="booking-eyebrow">YOUR JOURNEY, ONE STEP AWAY</span>
       <h1>Complete your <span>booking.</span></h1>
       <p>Review your trip and enter the passenger details to continue.</p>
@@ -219,9 +221,10 @@
           <button class="booking-primary-btn" type="submit">
             Review booking <span aria-hidden="true">→</span>
           </button>
-          <p class="booking-small-note">
-            No payment will be taken on this demo page.
+                    <p class="booking-small-note">
+            You will review your details before proceeding to the payment page.
           </p>
+
         </form>
       </section>
 
@@ -278,7 +281,7 @@
           Edit details
         </button>
         <button type="button" id="confirm-booking" class="booking-primary-btn">
-          Confirm demo booking →
+          Proceed to payment →
         </button>
       </div>
     </section>

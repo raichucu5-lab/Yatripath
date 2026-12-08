@@ -1039,41 +1039,100 @@ loginForm?.addEventListener("submit", async event => {
 });
 
 
-// Signup submission.
-signupForm.addEventListener("submit", async (event) => {
+// Signup submission — automatically signs the user in and opens their profile (or pending booking).
+signupForm?.addEventListener("submit", async (event) => {
     event.preventDefault();
 
-    if (!checkPassword(signupPassword.value)) {
-        authMessage.textContent = "Please meet all five password requirements.";
-        signupPassword.focus();
+    if (!signupPassword || !checkPassword(signupPassword.value)) {
+        if (authMessage) authMessage.textContent = "Please meet all five password requirements.";
+        signupPassword?.focus();
         return;
     }
 
-    if (signupDob.value > todayString) {
-        authMessage.textContent = "Date of birth cannot be in the future.";
+    if (signupDob?.value && signupDob.value > todayString) {
+        if (authMessage) authMessage.textContent = "Date of birth cannot be in the future.";
         signupDob.focus();
         return;
     }
 
-    try {
-        authMessage.textContent = "Creating your account...";
+    const fullName = document.getElementById("signup-name")?.value.trim() || "";
+    const email = document.getElementById("signup-email")?.value.trim() || "";
+    const password = signupPassword.value;
+    const dob = signupDob?.value || "";
+    const phone = document.getElementById("signup-phone")?.value.trim() || "";
 
-        const data = await api("/auth/register", {
+    try {
+        if (typeof api !== "function") {
+            throw new Error("API client is not loaded.");
+        }
+
+        if (authMessage) authMessage.textContent = "Creating your account...";
+
+        const registerData = await api("/auth/register", {
             method: "POST",
             body: {
-                full_name: document.getElementById("signup-name").value.trim(),
-                email: document.getElementById("signup-email").value.trim(),
-                password: signupPassword.value,
-                date_of_birth: signupDob.value || null,
-                phone: document.getElementById("signup-phone").value.trim() || null
+                full_name: fullName,
+                email,
+                password,
+                date_of_birth: dob || null,
+                phone: phone || null
             }
         });
 
-        console.log("Register response:", data);
-        setAuthMode("login");
-        authMessage.textContent = "Account created! Please log in.";
+        let token = registerData?.access_token || registerData?.token;
+
+        // If /auth/register doesn't return a token, log in automatically behind the scenes
+        if (!token) {
+            const loginData = await api("/auth/login", {
+                method: "POST",
+                body: { email, password }
+            });
+            token = loginData?.access_token || loginData?.token;
+        }
+
+        if (!token) {
+            throw new Error("Account created, but automatic sign-in failed. Please log in.");
+        }
+
+        localStorage.setItem("token", token);
+
+        let profile = {};
+        try {
+            profile = await api("/auth/me");
+        } catch {
+            profile = registerData?.user || {};
+        }
+
+        const resolvedName = (profile?.full_name || fullName || "User").trim();
+        const userProfile = {
+            ...profile,
+            full_name: resolvedName,
+            email: profile?.email || email,
+            phone: profile?.phone || phone,
+            date_of_birth: profile?.date_of_birth || dob
+        };
+
+        localStorage.setItem("userProfile", JSON.stringify(userProfile));
+        localStorage.setItem("userName", resolvedName.split(/\s+/)[0]);
+
+        signupForm.reset();
+        if (passwordRulesBox) passwordRulesBox.hidden = true;
+        updateNavbar();
+
+        if (authMessage) authMessage.textContent = "";
+
+        const redirectTarget = sessionStorage.getItem("yatripath-auth-redirect");
+        if (redirectTarget) {
+            sessionStorage.removeItem("yatripath-auth-redirect");
+            window.location.href = redirectTarget;
+            return;
+        }
+
+        showProfilePage();
     } catch (err) {
-        authMessage.textContent = err.message;
+        if (authMessage) {
+            authMessage.textContent = err.message || "Could not create account.";
+        }
     }
 });
 

@@ -53,6 +53,104 @@ themeButton?.addEventListener("click", function () {
 
 
   const $ = (id) => document.getElementById(id);
+    function getStoredProfile() {
+    try {
+      return JSON.parse(localStorage.getItem("userProfile") || "{}");
+    } catch {
+      return {};
+    }
+  }
+
+  function isUserLoggedIn() {
+    const profile = getStoredProfile();
+    const token = localStorage.getItem("token");
+    const name = profile.full_name || localStorage.getItem("userName") || "";
+    return Boolean(token && token !== "undefined" && name);
+  }
+
+  // Booking requires an authenticated user
+  if (!isUserLoggedIn()) {
+    sessionStorage.setItem("yatripath-auth-redirect", "booking.html");
+    window.location.href = "index.html#login";
+    return;
+  }
+
+  const userProfile = getStoredProfile();
+
+  // Navbar profile menu & mobile menu
+  const userNav = $("user-nav");
+  const userGreeting = $("user-greeting");
+  const profileToggle = $("profile-menu-toggle");
+  const profileDropdown = $("profile-dropdown");
+  const mobileMenuToggle = $("mobile-menu-toggle");
+  const navbar = document.querySelector(".NAVBAR");
+
+  if (userNav) userNav.hidden = false;
+  if (userGreeting) {
+    const fullName = userProfile.full_name || localStorage.getItem("userName") || "Traveller";
+    userGreeting.textContent = `Hi, ${fullName.trim().split(/\s+/)[0]}`;
+  }
+
+  function closeProfileDropdown() {
+    if (!profileDropdown || !profileToggle) return;
+    profileDropdown.hidden = true;
+    profileToggle.setAttribute("aria-expanded", "false");
+    profileToggle.setAttribute("aria-label", "Open profile menu");
+  }
+
+  profileToggle?.addEventListener("click", () => {
+    if (!profileDropdown) return;
+    const opening = profileDropdown.hidden;
+    profileDropdown.hidden = !opening;
+    profileToggle.setAttribute("aria-expanded", String(opening));
+    profileToggle.setAttribute(
+      "aria-label",
+      opening ? "Close profile menu" : "Open profile menu"
+    );
+  });
+
+  $("edit-profile-btn")?.addEventListener("click", () => {
+    window.location.href = "index.html#profile";
+  });
+
+  $("logout-btn")?.addEventListener("click", () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("userName");
+    localStorage.removeItem("userProfile");
+    window.location.href = "index.html";
+  });
+
+  function closeMobileMenu() {
+    if (!mobileMenuToggle || !navbar) return;
+    navbar.classList.remove("MOBILE-MENU-OPEN");
+    mobileMenuToggle.setAttribute("aria-expanded", "false");
+    const icon = mobileMenuToggle.querySelector("i");
+    if (icon) icon.className = "fa-solid fa-bars";
+  }
+
+  mobileMenuToggle?.addEventListener("click", () => {
+    if (!navbar) return;
+    const isOpen = navbar.classList.toggle("MOBILE-MENU-OPEN");
+    mobileMenuToggle.setAttribute("aria-expanded", String(isOpen));
+    const icon = mobileMenuToggle.querySelector("i");
+    if (icon) icon.className = isOpen ? "fa-solid fa-xmark" : "fa-solid fa-bars";
+  });
+
+  document.addEventListener("click", (event) => {
+    if (userNav && !userNav.contains(event.target)) closeProfileDropdown();
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      closeProfileDropdown();
+      closeMobileMenu();
+    }
+  });
+
+  window.addEventListener("resize", () => {
+    if (window.innerWidth > 608) closeMobileMenu();
+  });
+
   const params = new URLSearchParams(window.location.search);
 
   function readStoredJourney() {
@@ -296,14 +394,30 @@ themeButton?.addEventListener("click", function () {
     return wrapper;
   }
 
+    function calculateAgeFromDob(dob) {
+    if (!dob) return "";
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dob));
+    if (!match) return "";
+    const today = new Date();
+    let age = today.getFullYear() - Number(match[1]);
+    const monthDiff = today.getMonth() - (Number(match[2]) - 1);
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < Number(match[3]))) {
+      age--;
+    }
+    return age >= 12 && age <= 120 ? String(age) : "";
+  }
+
   function createPassengerForm(index, type) {
     const block = document.createElement("section");
     block.className = "passenger-block";
 
+    const header = document.createElement("div");
+    header.className = "passenger-block-header";
+
     const heading = document.createElement("h3");
     const typeLabel = type.charAt(0).toUpperCase() + type.slice(1);
     heading.textContent = `${typeLabel} ${index}`;
-    block.appendChild(heading);
+    header.appendChild(heading);
 
     const fields = document.createElement("div");
     fields.className = "booking-fields";
@@ -324,12 +438,54 @@ themeButton?.addEventListener("click", function () {
       })
     );
 
-    const ageInput = fields.querySelector(
-      `#passenger-${type}-${index}-age`
-    );
+    const nameInput = fields.querySelector(`#passenger-${type}-${index}-name`);
+    const ageInput = fields.querySelector(`#passenger-${type}-${index}-age`);
     ageInput.min = type === "adult" ? "12" : type === "child" ? "2" : "0";
     ageInput.max = type === "adult" ? "120" : type === "child" ? "11" : "1";
     ageInput.step = "1";
+
+    // Default Adult 1 from logged-in user profile with an option to edit/change
+    if (type === "adult" && index === 1) {
+      const defaultName = (userProfile.full_name || localStorage.getItem("userName") || "").trim();
+      const defaultAge = calculateAgeFromDob(userProfile.date_of_birth);
+
+      if (defaultName) {
+        const toggleLabel = document.createElement("label");
+        toggleLabel.className = "passenger-self-toggle";
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.id = "use-profile-passenger";
+        checkbox.checked = true;
+
+        const text = document.createElement("span");
+        text.textContent = "Use my profile details (uncheck to change)";
+
+        toggleLabel.append(checkbox, text);
+        header.appendChild(toggleLabel);
+
+        const applyProfileDefaults = (useProfile) => {
+          if (useProfile) {
+            nameInput.value = defaultName;
+            nameInput.readOnly = true;
+            if (defaultAge) {
+              ageInput.value = defaultAge;
+              ageInput.readOnly = true;
+            } else {
+              ageInput.readOnly = false;
+            }
+          } else {
+            nameInput.readOnly = false;
+            ageInput.readOnly = false;
+            nameInput.focus();
+            nameInput.select();
+          }
+        };
+
+        applyProfileDefaults(true);
+        checkbox.addEventListener("change", () => applyProfileDefaults(checkbox.checked));
+      }
+    }
 
     const idField = addField({
       label: "ID / document reference (optional)",
@@ -340,9 +496,10 @@ themeButton?.addEventListener("click", function () {
     });
 
     fields.appendChild(idField);
-    block.appendChild(fields);
+    block.append(header, fields);
     return block;
   }
+
 
   if (passengerList) {
     const groups = [
@@ -498,19 +655,71 @@ form?.addEventListener("submit", (event) => {
     form?.scrollIntoView({ behavior: "smooth", block: "start" });
   });
 
+    // Restore previously typed values if the user clicked "Back to booking details" from payment.html
+  try {
+    const existingDraft = JSON.parse(sessionStorage.getItem("yatripath-checkout") || "null");
+    if (
+      existingDraft &&
+      existingDraft.journey?.origin === journey.origin &&
+      existingDraft.journey?.destination === journey.destination
+    ) {
+      if (existingDraft.contact?.name && $("contact-name")) $("contact-name").value = existingDraft.contact.name;
+      if (existingDraft.contact?.email && $("contact-email")) $("contact-email").value = existingDraft.contact.email;
+      if (existingDraft.contact?.phone && $("contact-phone")) $("contact-phone").value = existingDraft.contact.phone;
+
+      const blocks = Array.from(passengerList?.querySelectorAll(".passenger-block") || []);
+      (existingDraft.passengers || []).forEach((p, idx) => {
+        const block = blocks[idx];
+        if (!block) return;
+        const nameEl = block.querySelector('input[name$="-name"]');
+        const ageEl = block.querySelector('input[name$="-age"]');
+        const idEl = block.querySelector('input[name$="-id"]');
+        const selfToggle = block.querySelector("#use-profile-passenger");
+
+        if (selfToggle && p.name && p.name !== (userProfile.full_name || "").trim()) {
+          selfToggle.checked = false;
+          if (nameEl) nameEl.readOnly = false;
+          if (ageEl) ageEl.readOnly = false;
+        }
+        if (nameEl && p.name) nameEl.value = p.name;
+        if (ageEl && p.age !== "") ageEl.value = p.age;
+        if (idEl && p.idRef) idEl.value = p.idRef;
+      });
+    }
+  } catch {
+    // ignore invalid checkout draft
+  }
+
   $("confirm-booking")?.addEventListener("click", () => {
-    // Explicitly a demo confirmation: no API call, booking, or payment.
-    const reference = "YTP-DEMO-" + Math.random().toString(36).slice(2, 8).toUpperCase();
-    setText("demo-reference", reference);
+    const checkoutData = {
+      journey,
+      contact: {
+        name: $("contact-name")?.value.trim() || "",
+        email: $("contact-email")?.value.trim() || "",
+        phone: $("contact-phone")?.value.trim() || ""
+      },
+      passengers: Array.from(passengerList?.querySelectorAll(".passenger-block") || []).map((block) => ({
+        type: block.querySelector("h3")?.textContent || "Passenger",
+        name: block.querySelector('input[name$="-name"]')?.value.trim() || "",
+        age: block.querySelector('input[name$="-age"]')?.value || "",
+        idRef: block.querySelector('input[name$="-id"]')?.value.trim() || ""
+      })),
+      fare: {
+        unitPrice: price,
+        passengers: finalPassengerCount,
+        baseFare,
+        convenienceFee,
+        totalFare
+      },
+      returnTo: savedJourney.returnTo || "search.html"
+    };
 
-    if (reviewSection) reviewSection.hidden = true;
-    if (form) form.hidden = true;
-    if (successSection) successSection.hidden = false;
-
-    successSection?.scrollIntoView({ behavior: "smooth", block: "start" });
+    sessionStorage.setItem("yatripath-checkout", JSON.stringify(checkoutData));
+    window.location.href = "payment.html";
   });
 
   $("new-booking")?.addEventListener("click", () => {
-    window.location.href = "search.html";
+    window.location.href = savedJourney.returnTo || "search.html";
   });
+
 })();

@@ -66,11 +66,16 @@
 }
 
 .booking-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
   color: var(--booking-accent);
   text-decoration: none;
   font-size: 0.92rem;
   font-weight: 600;
 }
+
 
 .booking-back-link:hover {
   text-decoration: underline;
@@ -340,13 +345,50 @@
   font-size: 1rem;
 }
 
+.passenger-block-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.passenger-block-header h3 {
+  margin: 0;
+}
+
+.passenger-self-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--booking-muted);
+  cursor: pointer;
+}
+
+.passenger-self-toggle input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--highlight-color);
+  cursor: pointer;
+}
+
+.booking-field input[readonly] {
+  opacity: 0.78;
+  cursor: not-allowed;
+}
+
+
 .passenger-block .booking-fields {
   gap: 18px 14px;
 }
 
 /* ---------- FARE SIDEBAR ---------- */
 
-.fare-card {
+.booking-summary-column {
   position: sticky;
   top: 20px;
 }
@@ -622,14 +664,12 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .booking-summary-column {
+    .booking-summary-column {
+    position: static;
     grid-row: 1;
     gap: 14px;
   }
 
-  .fare-card {
-    position: static;
-  }
 }
 
 @media (max-width: 560px) {
@@ -721,5 +761,140 @@
   .booking-page *::after {
     scroll-behavior: auto !important;
     transition: none !important;
+  }
+}
+
+/* Dedicated payment page — inherits root variables from style.css & booking.css */
+
+#payment-form {
+  display: grid;
+  gap: 20px;
+}
+
+.payment-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.payment-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--booking-border);
+  border-radius: 12px;
+  background: var(--background-color);
+  color: var(--text-color);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.payment-tab:hover {
+  border-color: var(--booking-accent);
+}
+
+.payment-tab.is-active {
+  border-color: var(--highlight-color);
+  background: color-mix(in srgb, var(--highlight-color) 14%, var(--tertiary-color));
+  color: var(--highlight-color);
+}
+
+[data-theme="dark"] .payment-tab.is-active {
+  border-color: var(--primary-color);
+  background: color-mix(in srgb, var(--primary-color) 14%, var(--tertiary-color));
+  color: var(--primary-color);
+}
+
+.payment-panel {
+  display: grid;
+  gap: 16px;
+}
+
+.payment-field-full {
+  grid-column: 1 / -1;
+}
+
+.upi-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.upi-chip {
+  padding: 7px 13px;
+  border: 1px solid var(--booking-border);
+  border-radius: 999px;
+  background: var(--background-color);
+  color: var(--text-color);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.upi-chip:hover {
+  border-color: var(--booking-accent);
+  color: var(--booking-accent);
+}
+
+.payment-trip-box {
+  padding: 14px;
+  margin-bottom: 18px;
+  border: 1px solid var(--booking-border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--background-color) 65%, var(--tertiary-color));
+}
+
+.payment-trip-box strong {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 1rem;
+}
+
+.payment-trip-box p {
+  margin: 4px 0 0;
+  color: var(--booking-muted);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.payment-confirmed-grid {
+  text-align: left;
+  margin-top: 24px;
+}
+
+.payment-success-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.payment-success-actions .booking-primary-btn {
+  width: auto;
+  min-width: 210px;
+}
+
+.payment-missing-btn {
+  width: auto;
+  text-decoration: none;
+}
+
+@media (max-width: 560px) {
+  .payment-tabs {
+    grid-template-columns: 1fr;
+  }
+
+  .payment-success-actions {
+    flex-direction: column;
+  }
+
+  .payment-success-actions .booking-primary-btn,
+  .payment-success-actions .booking-secondary-btn {
+    width: 100%;
   }
 }
