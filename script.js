@@ -827,12 +827,29 @@ signupTab?.addEventListener("click", () => setAuthMode("signup"));
 backHome?.addEventListener("click", event => {
     event.preventDefault();
 
+    sessionStorage.removeItem("yatripath-auth-redirect");
+
+    try {
+        const pending = JSON.parse(
+            sessionStorage.getItem("selectedJourney") ||
+            sessionStorage.getItem("yatripath-pending-booking") ||
+            "{}"
+        );
+        if (pending.returnTo) {
+            window.location.href = pending.returnTo;
+            return;
+        }
+    } catch {
+        // ignore storage parse error
+    }
+
     if (document.referrer.includes("search.html")) {
-        window.location.href = "search.html";
+        window.location.href = document.referrer;
     } else {
         hideAuthPage();
     }
 });
+
 
 loginButton?.addEventListener("click", event => {
     event.preventDefault();
@@ -1007,6 +1024,12 @@ loginForm?.addEventListener("submit", async event => {
         updateNavbar();
 
         if (authMessage) authMessage.textContent = "";
+        const redirectTarget = sessionStorage.getItem("yatripath-auth-redirect");
+        if (redirectTarget) {
+            sessionStorage.removeItem("yatripath-auth-redirect");
+            window.location.href = redirectTarget;
+            return;
+        }
         hideAuthPage();
     } catch (err) {
         if (authMessage) {
@@ -1047,8 +1070,8 @@ signupForm.addEventListener("submit", async (event) => {
         });
 
         console.log("Register response:", data);
-        authMessage.textContent = "Account created! Please log in.";
         setAuthMode("login");
+        authMessage.textContent = "Account created! Please log in.";
     } catch (err) {
         authMessage.textContent = err.message;
     }

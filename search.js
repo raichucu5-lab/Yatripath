@@ -991,197 +991,203 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
 
    
-    // BOOKING HANDOFF — DEMO UNTIL BACKEND INTEGRATION
-    document.querySelectorAll(".BOOK-BTN").forEach(button => {
-        button.addEventListener("click", () => {
-            const card = button.closest(".JOURNEY-CARD[data-mode]");
-            if (!card) return;
+        function isUserLoggedIn() {
+        let profile = {};
+        try {
+            profile = JSON.parse(localStorage.getItem("userProfile") || "{}");
+        } catch {
+            profile = {};
+        }
 
-            const mode = (card.dataset.mode || "").toLowerCase();
+        const currentToken = localStorage.getItem("token");
+        const name = profile.full_name || localStorage.getItem("userName") || "";
+        return Boolean(currentToken && currentToken !== "undefined" && name);
+    }
 
-            const sections = [
-                ...card.querySelectorAll("[data-class-section]")
-            ];
-
-            const legs = sections
-                .map(section => {
-                    const selection = getSectionSelection(section);
-                    if (!selection) return null;
-
-                    const leg = section.closest("[data-leg-mode]");
-                    const legMode = selection.mode;
-
-                    return {
-                        mode: legMode,
-                        travelClass: selection.travelClass,
-                        selectedDemoOption: selection.optionKey,
-                        demoFare: selection.fare,
-                        seats: selection.seats,
-                        origin: leg?.dataset.origin || null,
-                        destination: leg?.dataset.destination || null
-                    };
-                })
-                .filter(Boolean);
-
-            const totalFare = legs.length
-                ? legs.reduce((sum, leg) => sum + leg.demoFare, 0)
-                : (Number(card.dataset.fare) || null);
-
-            const singleSelection = legs.length === 1 ? legs[0] : null;
-
-            const pendingBooking = {
-                origin,
-                destination,
-                departure,
-                returnDate,
-                transport: mode,
-                travellers: travellerCount,
-                adults,
-                children,
-                infants,
-
-                selectedClass: singleSelection
-                    ? `${singleSelection.mode}:${singleSelection.selectedDemoOption}`
-                    : (legs.length ? null : activeTravelClass),
-
-                selectedDemoOption: singleSelection
-                    ? singleSelection.selectedDemoOption
-                    : (card.dataset.option || null),
-
-                legs,
-                demoFare: totalFare,
-                isDemoFare: !card.dataset.live,
-
-                routeId: card.dataset.routeId || null,
-                itineraryId: card.dataset.itinerary || null,
-
-                returnTo: window.location.pathname + window.location.search
-            };
-
+    // Keep search results if user clicks navbar Sign Up / Log In on search.html
+    document.querySelectorAll("#signup-nav-btn, #login-nav-btn").forEach(link => {
+        link.addEventListener("click", () => {
             sessionStorage.setItem(
-                "yatripath-pending-booking",
-                JSON.stringify(pendingBooking)
+                "yatripath-auth-redirect",
+                window.location.pathname + window.location.search
             );
-
-            window.location.href = "index.html#login";
         });
+    });
+
+    // UNIFIED BOOKING HANDOFF
+    document.addEventListener("click", (event) => {
+        const button = event.target.closest(".BOOK-BTN");
+        if (!button) return;
+
+        const card = button.closest(".JOURNEY-CARD[data-mode]");
+        if (!card) return;
+
+        const mode = (button.dataset.bookMode || card.dataset.mode || "journey").toLowerCase();
+        const sections = [...card.querySelectorAll("[data-class-section]")];
+
+        const legs = sections
+            .map(section => {
+                const selection = getSectionSelection(section);
+                if (!selection) return null;
+
+                const leg = section.closest("[data-leg-mode]");
+                return {
+                    mode: selection.mode,
+                    travelClass: selection.travelClass,
+                    label: selection.label,
+                    selectedDemoOption: selection.optionKey,
+                    demoFare: selection.fare,
+                    seats: selection.seats,
+                    origin: leg?.dataset.origin || null,
+                    destination: leg?.dataset.destination || null
+                };
+            })
+            .filter(Boolean);
+
+        const totalFare = legs.length
+            ? legs.reduce((sum, leg) => sum + leg.demoFare, 0)
+            : (Number(card.dataset.fare) || 0);
+
+        const singleSelection = legs.length === 1 ? legs[0] : null;
+        const timeElements = card.querySelectorAll(".JOURNEY-ROUTE > div > strong");
+        const departTime = timeElements[0]?.textContent?.trim() || "";
+        const arriveTime = timeElements[timeElements.length - 1]?.textContent?.trim() || "";
+
+        const routeCities = card.querySelectorAll(".JOURNEY-ROUTE .ROUTE-CITY");
+        const cardOrigin = params.get("origin")?.trim() || routeCities[0]?.textContent?.trim() || origin;
+        const cardDestination = params.get("destination")?.trim() || routeCities[routeCities.length - 1]?.textContent?.trim() || destination;
+
+        const badgeText = card.querySelector(".MODE-BADGE")?.textContent?.trim() || "";
+        const operator = badgeText.includes("·")
+            ? badgeText.split("·").slice(1).join("·").trim()
+            : "YatriPath Partner";
+
+        const travelClassLabel = singleSelection
+            ? singleSelection.label
+            : legs.length > 1
+                ? legs.map(leg => `${leg.mode}: ${leg.label}`).join(" + ")
+                : card.querySelector(".CARD-FARE-CLASS")?.textContent?.trim() || activeTravelClass;
+
+        const selectedJourney = {
+            origin: cardOrigin,
+            destination: cardDestination,
+            departure,
+            date: departure,
+            returnDate,
+            transport: mode,
+            operator,
+            departTime,
+            arriveTime,
+            travelClass: travelClassLabel,
+            price: totalFare,
+            travellers: travellerCount,
+            adults,
+            children,
+            infants,
+            selectedClass: singleSelection
+                ? `${singleSelection.mode}:${singleSelection.selectedDemoOption}`
+                : (legs.length ? null : activeTravelClass),
+            selectedDemoOption: singleSelection
+                ? singleSelection.selectedDemoOption
+                : (card.dataset.option || null),
+            legs,
+            demoFare: totalFare,
+            isDemoFare: !card.dataset.live,
+            routeId: card.dataset.routeId || null,
+            itineraryId: card.dataset.itinerary || null,
+            returnTo: window.location.pathname + window.location.search
+        };
+
+        sessionStorage.setItem("selectedJourney", JSON.stringify(selectedJourney));
+        sessionStorage.setItem("yatripath-pending-booking", JSON.stringify(selectedJourney));
+
+        if (isUserLoggedIn()) {
+            sessionStorage.removeItem("yatripath-auth-redirect");
+            window.location.href = "booking.html";
+        } else {
+            sessionStorage.setItem("yatripath-auth-redirect", "booking.html");
+            window.location.href = "index.html#login";
+        }
     });
 
     document.getElementById("footer-profile")?.addEventListener("click", (e) => {
         e.preventDefault();
-        window.location.href = localStorage.getItem("token")
+        window.location.href = isUserLoggedIn()
             ? "index.html#profile"
             : "index.html#login";
     });
 
+    /* ===== PROFILE MENU ON SEARCH PAGE ===== */
 
-/* ===== PROFILE MENU ON SEARCH PAGE ===== */
+    const navActions = document.querySelector(".NAV-ACTIONS");
+    const userNav = document.getElementById("user-nav");
+    const greeting = document.getElementById("user-greeting");
+    const menuToggle = document.getElementById("profile-menu-toggle");
+    const dropdown = document.getElementById("profile-dropdown");
 
-const navActions = document.querySelector(".NAV-ACTIONS");
-const userNav = document.getElementById("user-nav");
-const greeting = document.getElementById("user-greeting");
-const menuToggle = document.getElementById("profile-menu-toggle");
-const dropdown = document.getElementById("profile-dropdown");
+    const signupNav = navActions?.querySelector(".SIGNUP-BTN");
+    const loginNav = navActions?.querySelector(".LOGIN-BTN");
 
-const signupNav = navActions?.querySelector(".SIGNUP-BTN");
-const loginNav = navActions?.querySelector(".LOGIN-BTN");
-
-let storedProfile = {};
-
-try {
-    storedProfile = JSON.parse(
-        localStorage.getItem("userProfile") || "{}"
-    );
-} catch {
-    storedProfile = {};
-}
-
-const token = localStorage.getItem("token");
-const displayName =
-    storedProfile.full_name || localStorage.getItem("userName") || "";
-
-const loggedIn = Boolean(token && displayName);
-
-if (signupNav) signupNav.hidden = loggedIn;
-if (loginNav) loginNav.hidden = loggedIn;
-if (userNav) userNav.hidden = !loggedIn;
-
-if (loggedIn && greeting) {
-    greeting.textContent =
-        `Hi, ${displayName.trim().split(/\s+/)[0] || "Traveller"}`;
-}
-
-function closeSearchProfileMenu() {
-    if (!dropdown || !menuToggle) return;
-
-    dropdown.hidden = true;
-    menuToggle.setAttribute("aria-expanded", "false");
-    menuToggle.setAttribute("aria-label", "Open profile menu");
-}
-
-menuToggle?.addEventListener("click", () => {
-    const opening = dropdown.hidden;
-
-    dropdown.hidden = !opening;
-    menuToggle.setAttribute("aria-expanded", String(opening));
-    menuToggle.setAttribute(
-        "aria-label",
-        opening ? "Close profile menu" : "Open profile menu"
-    );
-});
-
-document.addEventListener("click", event => {
-    if (userNav && !userNav.contains(event.target)) {
-        closeSearchProfileMenu();
+    let storedProfile = {};
+    try {
+        storedProfile = JSON.parse(localStorage.getItem("userProfile") || "{}");
+    } catch {
+        storedProfile = {};
     }
-});
 
-document.getElementById("edit-profile-btn")?.addEventListener("click", () => {
-    window.location.href = "index.html#profile";
-});
+    const displayName =
+        storedProfile.full_name || localStorage.getItem("userName") || "";
+    const loggedIn = isUserLoggedIn();
 
-document.getElementById("logout-btn")?.addEventListener("click", () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("userName");
-    localStorage.removeItem("userProfile");
-    window.location.reload();
-});
+    if (signupNav) signupNav.hidden = loggedIn;
+    if (loginNav) loginNav.hidden = loggedIn;
+    if (userNav) userNav.hidden = !loggedIn;
 
+    if (loggedIn && greeting) {
+        greeting.textContent =
+            `Hi, ${displayName.trim().split(/\s+/)[0] || "Traveller"}`;
+    }
 
+    function closeSearchProfileMenu() {
+        if (!dropdown || !menuToggle) return;
 
-document.addEventListener("click", (event) => {
-  const button = event.target.closest(".BOOK-BTN");
-  if (!button) return;
+        dropdown.hidden = true;
+        menuToggle.setAttribute("aria-expanded", "false");
+        menuToggle.setAttribute("aria-label", "Open profile menu");
+    }
 
-  const card = button.closest(".journey-card, [data-mode]");
-  if (!card) {
-    console.error("Could not find the selected journey card.");
-    return;
-  }
+    menuToggle?.addEventListener("click", () => {
+        if (!dropdown) return;
 
-  const selectedJourney = {
-    origin: card.dataset.origin || "",
-    destination: card.dataset.destination || "",
-    date: card.dataset.date || "",
-    transport: button.dataset.bookMode || card.dataset.mode || "Journey",
-    operator: card.dataset.operator || "",
-    departTime: card.dataset.departTime || "",
-    arriveTime: card.dataset.arriveTime || "",
-    travelClass: card.dataset.travelClass || "",
-    price: Number(card.dataset.price || 0)
-  };
+        const opening = dropdown.hidden;
+        dropdown.hidden = !opening;
+        menuToggle.setAttribute("aria-expanded", String(opening));
+        menuToggle.setAttribute(
+            "aria-label",
+            opening ? "Close profile menu" : "Open profile menu"
+        );
+    });
 
-  if (!selectedJourney.origin || !selectedJourney.destination) {
-    alert("Journey details are missing. Please check the selected result.");
-    return;
-  }
+    document.addEventListener("click", event => {
+        if (userNav && !userNav.contains(event.target)) {
+            closeSearchProfileMenu();
+        }
+    });
 
-  sessionStorage.setItem(
-    "selectedJourney",
-    JSON.stringify(selectedJourney)
-  );
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape") {
+            closeSearchProfileMenu();
+        }
+    });
 
-  window.location.href = "booking.html";
-});
+    document.getElementById("edit-profile-btn")?.addEventListener("click", () => {
+        window.location.href = "index.html#profile";
+    });
 
+    document.getElementById("logout-btn")?.addEventListener("click", () => {
+        localStorage.removeItem("token");
+        localStorage.removeItem("userName");
+        localStorage.removeItem("userProfile");
+        window.location.reload();
+    });
 });

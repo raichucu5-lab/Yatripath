@@ -22,6 +22,25 @@
   }
 
   const savedJourney = readStoredJourney();
+  const backLink = document.querySelector(".booking-back-link");
+  if (backLink && savedJourney.returnTo) {
+    backLink.href = savedJourney.returnTo;
+  }
+
+  try {
+    const profile = JSON.parse(localStorage.getItem("userProfile") || "{}");
+    if (profile.full_name && $("contact-name") && !$("contact-name").value) {
+      $("contact-name").value = profile.full_name;
+    }
+    if (profile.email && $("contact-email") && !$("contact-email").value) {
+      $("contact-email").value = profile.email;
+    }
+    if (profile.phone && $("contact-phone") && !$("contact-phone").value) {
+      $("contact-phone").value = profile.phone;
+    }
+  } catch {
+    // ignore invalid profile JSON
+  }
 
   function firstValue(...values) {
     return values.find(
@@ -258,7 +277,6 @@
     const ageInput = fields.querySelector(
       `#passenger-${type}-${index}-age`
     );
-    ageInput.min = type === "infant" ? "0" : "1";
     ageInput.min = type === "adult" ? "12" : type === "child" ? "2" : "0";
     ageInput.max = type === "adult" ? "120" : type === "child" ? "11" : "1";
     ageInput.step = "1";

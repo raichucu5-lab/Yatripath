@@ -11,14 +11,97 @@
 </head>
 <body class="booking-page">
 
-  <header class="booking-header">
-    <a href="index.html" class="booking-logo" aria-label="YatriPath home">
-      <img src="Images/logo.png" alt="" onerror="this.style.display='none'">
-      <span>YatriPath</span>
-    </a>
+  <header>
+    <nav class="NAVBAR">
+        <div class="CONTAINER-FOR-LOGO">
+            <a href="index.html" class="LOGO" aria-label="YatriPath home">
+                <img src="Images/logo.png" alt="YatriPath">
+                <span>YatriPath</span>
+            </a>
+        </div>
 
-    <a href="search.html" class="booking-back-link">← Back to results</a>
-  </header>
+        <button
+            type="button"
+            class="MOBILE-MENU-TOGGLE"
+            id="mobile-menu-toggle"
+            aria-label="Open navigation menu"
+            aria-controls="nav-menu"
+            aria-expanded="false">
+            <i class="fa-solid fa-bars" aria-hidden="true"></i>
+        </button>
+
+        <div class="NAV-MENU" id="nav-menu">
+            <ul class="NAV-LINKS">
+                <li>
+                    <a href="#">
+                        <i class="fa-solid fa-suitcase-rolling"></i>
+                        My Trips
+                    </a>
+                </li>
+                <li>
+                    <a href="#">
+                        <i class="fa-solid fa-ticket"></i>
+                        Track Ticket
+                    </a>
+                </li>
+                <li>
+                    <a href="#">
+                        <i class="fa-regular fa-bookmark"></i>
+                        Saved Routes
+                    </a>
+                </li>
+                <li>
+                    <a href="#">
+                        <i class="fa-regular fa-circle-question"></i>
+                        Need Help?
+                    </a>
+                </li>
+            </ul>
+
+            <div class="NAV-ACTIONS">
+                <button
+                    class="THEME-BTN"
+                    id="theme-toggle"
+                    type="button"
+                    aria-label="Switch theme">
+                    <i class="fa-regular fa-moon"></i>
+                </button>
+
+                <a href="#" class="SIGNUP-BTN" id="signup-nav-btn">Sign Up</a>
+                <a href="#" class="LOGIN-BTN" id="login-nav-btn">Log In</a>
+
+                <div class="USER-NAV" id="user-nav" hidden>
+                    <span id="user-greeting">Hi, User</span>
+
+                    <button
+                        type="button"
+                        class="PROFILE-MENU-TOGGLE"
+                        id="profile-menu-toggle"
+                        aria-label="Open profile menu"
+                        aria-expanded="false"
+                        aria-controls="profile-dropdown">
+                        <i class="fa-regular fa-circle-user" aria-hidden="true"></i>
+                    </button>
+
+                    <div class="PROFILE-DROPDOWN" id="profile-dropdown" hidden>
+                        <button type="button" id="edit-profile-btn">
+                            <i class="fa-regular fa-user" aria-hidden="true"></i>
+                            Edit Profile Details
+                        </button>
+
+                        <button
+                            type="button"
+                            id="logout-btn"
+                            class="PROFILE-LOGOUT-OPTION">
+                            <i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i>
+                            Log Out
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+</header>
 
   <main class="booking-main">
     <section class="booking-heading">

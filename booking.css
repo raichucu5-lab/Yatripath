@@ -1,6 +1,3 @@
-
-/* YatriPath booking page */
-
 @import url('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css');
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
 
@@ -72,22 +69,29 @@ html:not([data-theme="dark"]) .SEARCH-CARD {
 }
 
 
+/* YatriPath booking page — uses root variables from style.css */
+
 .booking-page {
-  --booking-bg: #01091c;
-  --booking-panel: #09152b;
-  --booking-panel-2: #0d1b33;
-  --booking-border: rgba(150, 177, 211, 0.17);
-  --booking-text: #f1f6ff;
-  --booking-muted: #9baec8;
-  --booking-teal: #03f0c1;
-  --booking-blue: #3273ff;
+  --tertiary-color: var(--tertiary-color);
+  --tertiary-color-2: var(--background-color);
+  --booking-border: color-mix(in srgb, var(--text-color) 16%, transparent);
+  --booking-text: var(--text-color);
+  --booking-muted: color-mix(in srgb, var(--text-color) 68%, transparent);
+  --booking-teal: var(--primary-color);
+  --booking-blue: var(--highlight-color);
+  --booking-accent: var(--secondary-color);
 
   min-height: 100vh;
   margin: 0;
-  background: var(--booking-bg);
+  background: var(--background-color);
   color: var(--booking-text);
-  font-family: inherit;
+  font-family: 'Poppins', sans-serif;
 }
+
+[data-theme="dark"] .booking-page {
+  color-scheme: dark;
+}
+
 
 .booking-page *,
 .booking-page *::before,
@@ -199,7 +203,7 @@ html:not([data-theme="dark"]) .SEARCH-CARD {
   border-radius: 20px;
   background:
     linear-gradient(145deg, rgba(17, 39, 67, 0.4), transparent 65%),
-    var(--booking-panel);
+    var(--tertiary-color);
   box-shadow: 0 16px 42px rgba(0, 0, 0, 0.12);
 }
 
@@ -347,7 +351,7 @@ html:not([data-theme="dark"]) .SEARCH-CARD {
   border: 1px solid rgba(150, 177, 211, 0.25);
   border-radius: 10px;
   outline: none;
-  background: var(--booking-panel-2);
+  background: var(--tertiary-color-2);
   color: var(--booking-text);
   font: inherit;
   font-size: 0.9rem;
@@ -459,7 +463,7 @@ html:not([data-theme="dark"]) .SEARCH-CARD {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  color: var(--booking-bg);
+  color: var(--background-color);
   background: var(--booking-teal);
   font-weight: 900;
 }
@@ -501,7 +505,7 @@ html:not([data-theme="dark"]) .SEARCH-CARD {
 .booking-secondary-btn {
   color: var(--booking-text);
   border-color: var(--booking-border);
-  background: var(--booking-panel-2);
+  background: var(--tertiary-color-2);
 }
 
 .booking-primary-btn:hover,
