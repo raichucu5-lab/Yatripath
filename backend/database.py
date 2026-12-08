@@ -1,6 +1,7 @@
 import os
+from datetime import date, datetime, timezone
 from dotenv import load_dotenv
-from sqlalchemy import create_engine, String ,ForeignKey
+from sqlalchemy import create_engine, String, ForeignKey, Date, DateTime
 from sqlalchemy.orm import sessionmaker, DeclarativeBase, Mapped, mapped_column
 
 load_dotenv()
@@ -49,6 +50,48 @@ class RouteClass(Base):
     label: Mapped[str] = mapped_column(String(60))
     price: Mapped[int]
     seats: Mapped[int]
+
+
+def utcnow() -> datetime:
+    """Naive UTC time, matching the TIMESTAMP (without time zone) columns."""
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+class Booking(Base):
+    __tablename__ = "bookings"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    pnr: Mapped[str] = mapped_column(String(10), unique=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    route_id: Mapped[int] = mapped_column(ForeignKey("routes.id"))
+    class_id: Mapped[int] = mapped_column(ForeignKey("route_classes.id"))
+    travel_date: Mapped[date] = mapped_column(Date)
+    total_amount: Mapped[int]                                   # rupees
+    status: Mapped[str] = mapped_column(String(20), default="pending")  # pending|confirmed|cancelled|expired|refund_due
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime)       # seat-hold deadline while pending
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class Passenger(Base):
+    __tablename__ = "passengers"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    booking_id: Mapped[int] = mapped_column(ForeignKey("bookings.id"))
+    name: Mapped[str] = mapped_column(String(100))
+    age: Mapped[int]
+    gender: Mapped[str] = mapped_column(String(10))
+    seat_no: Mapped[str | None] = mapped_column(String(10))
+
+
+class Payment(Base):
+    __tablename__ = "payments"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    booking_id: Mapped[int] = mapped_column(ForeignKey("bookings.id"))
+    provider: Mapped[str] = mapped_column(String(20), default="razorpay")
+    order_id: Mapped[str] = mapped_column(String(60), unique=True)
+    payment_id: Mapped[str | None] = mapped_column(String(60))
+    amount: Mapped[int]                                         # rupees
+    status: Mapped[str] = mapped_column(String(20), default="created")  # created|paid|failed|refunded
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
 
 def get_db():
     db = SessionLocal()

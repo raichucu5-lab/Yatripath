@@ -1,23 +1,17 @@
-import os
-from datetime import datetime, timedelta, timezone
+from datetime import date
 
 import bcrypt
-import jwt
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from sqlalchemy import func
+from auth import create_token, get_current_user
+from bookings import payments, router as bookings_router, seats_taken
 from database import Base, engine, get_db, User, Station, Route, RouteClass
 
 load_dotenv()
-
-JWT_SECRET = os.getenv("JWT_SECRET")
-if not JWT_SECRET:
-    raise RuntimeError("JWT_SECRET is missing in backend/.env")
-JWT_ALGO = "HS256"
-TOKEN_HOURS = 24 * 7  # token valid for 7 days
 
 app = FastAPI()
 Base.metadata.create_all(bind=engine)
@@ -33,35 +27,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-
-
-# ---------- helpers ----------
-def create_token(user: User) -> str:
-    payload = {
-        "sub": str(user.id),
-        "role": user.role,
-        "exp": datetime.now(timezone.utc) + timedelta(hours=TOKEN_HOURS),
-    }
-    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGO)
-
-
-def get_current_user(
-    authorization: str | None = Header(None),
-    db: Session = Depends(get_db),
-) -> User:
-    if not authorization or not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Not authenticated")
-    token = authorization[7:]
-    try:
-        data = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGO])
-    except jwt.ExpiredSignatureError:
-        raise HTTPException(status_code=401, detail="Session expired, please log in again")
-    except jwt.PyJWTError:
-        raise HTTPException(status_code=401, detail="Invalid token")
-    user = db.get(User, int(data["sub"]))
-    if not user:
-        raise HTTPException(status_code=401, detail="User not found")
-    return user
+app.include_router(bookings_router)
+app.include_router(payments)
 
 
 # ---------- schemas ----------
@@ -136,7 +103,8 @@ def list_stations(db: Session = Depends(get_db)):
 
 
 @app.get("/search")
-def search(origin: str, destination: str, transport: str = "all", db: Session = Depends(get_db)):
+def search(origin: str, destination: str, transport: str = "all",
+           date: date | None = None, db: Session = Depends(get_db)):
     q = db.query(Route).filter(
         func.lower(Route.origin) == origin.strip().lower(),
         func.lower(Route.destination) == destination.strip().lower(),
@@ -152,7 +120,9 @@ def search(origin: str, destination: str, transport: str = "all", db: Session = 
             "origin": r.origin, "destination": r.destination,
             "depart_time": r.depart_time, "arrive_time": r.arrive_time,
             "duration_min": r.duration_min,
-            "classes": [{"code": c.code, "label": c.label, "price": c.price, "seats": c.seats}
+            "classes": [{"id": c.id, "code": c.code, "label": c.label, "price": c.price,
+                         # with a date, show seats actually left on that day
+                         "seats": c.seats - seats_taken(db, c.id, date) if date else c.seats}
                         for c in classes],
         })
     return result
