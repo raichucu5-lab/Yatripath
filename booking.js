@@ -2,6 +2,56 @@
 (() => {
   "use strict";
 
+  
+const savedTheme = localStorage.getItem("travelleon-theme");
+const initialTheme = savedTheme === "dark" ? "dark" : "light";
+const themeButton = document.querySelector("#theme-toggle");
+const themeIcon = themeButton?.querySelector("i");
+
+document.documentElement.dataset.theme = initialTheme;
+
+if (themeIcon) {
+    themeIcon.className = initialTheme === "dark"
+        ? "fa-regular fa-sun"
+        : "fa-regular fa-moon";
+}
+
+themeButton?.setAttribute(
+    "aria-label",
+    initialTheme === "dark"
+        ? "Switch to light theme"
+        : "Switch to dark theme"
+);
+
+
+themeButton?.addEventListener("click", function () {
+    const currentTheme = document.documentElement.dataset.theme;
+    const nextTheme = currentTheme === "dark" ? "light" : "dark";
+
+    document.documentElement.dataset.theme = nextTheme;
+
+    if (themeIcon) {
+        themeIcon.className = nextTheme === "dark"
+            ? "fa-regular fa-sun"
+            : "fa-regular fa-moon";
+
+        themeIcon.style.transform = nextTheme === "dark"
+            ? "rotate(180deg)"
+            : "rotate(360deg)";
+    }
+
+    themeButton.setAttribute(
+        "aria-label",
+        nextTheme === "dark"
+            ? "Switch to light theme"
+            : "Switch to dark theme"
+    );
+
+    localStorage.setItem("travelleon-theme", nextTheme);
+});
+
+
+
   const $ = (id) => document.getElementById(id);
   const params = new URLSearchParams(window.location.search);
 

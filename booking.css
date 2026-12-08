@@ -1,107 +1,34 @@
-@import url('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css');
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
-
-/* =========================================
-   1. THEME VARIABLES
-========================================= */
-
-:root {
-    --primary-color: #03F0C1;
-    --secondary-color: #ebc119;
-    --tertiary-color: #ffffff;
-    --background-color: #F1F6FC;
-    --text-color: #102746;
-    --highlight-color: #3273FF;
-}
-
-[data-theme="dark"] {
-    --primary-color: #03F0C1;
-    --secondary-color: #ebc119;
-    --tertiary-color: #09132f;
-    --background-color: #01091c;
-    --text-color: #ffffff;
-    --highlight-color: #3273FF;
-}
-
-/* =========================================
-   2. GLOBAL STYLES
-========================================= */
-
-* {
-    box-sizing: border-box;
-}
-
-html {
-    scroll-behavior: smooth;
-}
-
-body {
-    margin: 0;
-    background-color: var(--background-color);
-    color: var(--text-color);
-    font-family: 'Poppins', sans-serif;
-}
-
-button,
-input,
-select {
-    font: inherit;
-}
-
-button,
-a {
-    -webkit-tap-highlight-color: transparent;
-}
-
-/* Smooth light/dark theme transition */
-
-*{
-    transition:
-        background-color 0.3s ease,
-        color 0.3s ease,
-        border-color 0.3s ease,
-        box-shadow 0.3s ease;
-}
-
-html:not([data-theme="dark"]) .SEARCH-CARD {
-    border: 1px solid #D8E3F0;
-    box-shadow: 0 0.75rem 2rem rgba(32, 16, 70, 0.105);
-}
-
-
-/* YatriPath booking page — uses root variables from style.css */
+/* YatriPath booking page — inherits fonts & theme variables from style.css */
 
 .booking-page {
-  --tertiary-color: var(--tertiary-color);
-  --tertiary-color-2: var(--background-color);
   --booking-border: color-mix(in srgb, var(--text-color) 16%, transparent);
-  --booking-text: var(--text-color);
+  --booking-input-border: color-mix(in srgb, var(--text-color) 22%, transparent);
   --booking-muted: color-mix(in srgb, var(--text-color) 68%, transparent);
-  --booking-teal: var(--primary-color);
-  --booking-blue: var(--highlight-color);
-  --booking-accent: var(--secondary-color);
+  --booking-accent: color-mix(in srgb, var(--primary-color) 45%, var(--highlight-color));
+  --booking-notice: color-mix(in srgb, var(--secondary-color) 72%, var(--text-color));
+  --booking-danger: #e34d76;
 
+  display: flex;
+  flex-direction: column;
   min-height: 100vh;
   margin: 0;
   background: var(--background-color);
-  color: var(--booking-text);
+  color: var(--text-color);
   font-family: 'Poppins', sans-serif;
+  color-scheme: light;
 }
 
 [data-theme="dark"] .booking-page {
+  --booking-accent: var(--primary-color);
+  --booking-notice: var(--secondary-color);
   color-scheme: dark;
-}
-
-
-.booking-page *,
-.booking-page *::before,
-.booking-page *::after {
-  box-sizing: border-box;
 }
 
 .booking-page [hidden] {
   display: none !important;
 }
+
+/* ---------- HEADER ---------- */
 
 .booking-header {
   min-height: 76px;
@@ -111,17 +38,25 @@ html:not([data-theme="dark"]) .SEARCH-CARD {
   align-items: center;
   gap: 18px;
   border-bottom: 1px solid var(--booking-border);
-  background: rgba(1, 9, 28, 0.96);
+  background: var(--tertiary-color);
+  box-shadow: 0 6px 8px rgba(0, 0, 0, 0.071);
 }
 
 .booking-logo {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  color: var(--booking-text);
+  color: var(--text-color);
   text-decoration: none;
   font-size: 1.35rem;
   font-weight: 800;
+}
+
+.booking-logo span {
+  background: linear-gradient(110deg, var(--highlight-color), var(--primary-color));
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
 }
 
 .booking-logo img {
@@ -131,7 +66,7 @@ html:not([data-theme="dark"]) .SEARCH-CARD {
 }
 
 .booking-back-link {
-  color: var(--booking-teal);
+  color: var(--booking-accent);
   text-decoration: none;
   font-size: 0.92rem;
   font-weight: 600;
@@ -141,7 +76,10 @@ html:not([data-theme="dark"]) .SEARCH-CARD {
   text-decoration: underline;
 }
 
+/* ---------- MAIN LAYOUT ---------- */
+
 .booking-main {
+  flex: 1;
   width: min(1180px, calc(100% - 40px));
   margin: 0 auto;
   padding: clamp(32px, 5vw, 62px) 0 64px;
@@ -153,7 +91,7 @@ html:not([data-theme="dark"]) .SEARCH-CARD {
 
 .booking-eyebrow,
 .section-kicker {
-  color: var(--booking-teal);
+  color: var(--booking-accent);
   font-size: 0.73rem;
   font-weight: 800;
   letter-spacing: 0.13em;
@@ -167,7 +105,10 @@ html:not([data-theme="dark"]) .SEARCH-CARD {
 }
 
 .booking-heading h1 span {
-  color: var(--booking-teal);
+  background: linear-gradient(110deg, var(--highlight-color), var(--primary-color));
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
 }
 
 .booking-heading > p,
@@ -196,15 +137,21 @@ html:not([data-theme="dark"]) .SEARCH-CARD {
   min-width: 0;
 }
 
+/* ---------- CARDS & JOURNEY SUMMARY ---------- */
+
 .booking-card {
   min-width: 0;
   padding: clamp(20px, 3vw, 30px);
   border: 1px solid var(--booking-border);
   border-radius: 20px;
   background:
-    linear-gradient(145deg, rgba(17, 39, 67, 0.4), transparent 65%),
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--highlight-color) 6%, transparent),
+      transparent 65%
+    ),
     var(--tertiary-color);
-  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--text-color) 9%, transparent);
 }
 
 .card-heading {
@@ -225,10 +172,10 @@ html:not([data-theme="dark"]) .SEARCH-CARD {
 
 .journey-badge {
   padding: 7px 12px;
-  border: 1px solid rgba(3, 240, 193, 0.28);
+  border: 1px solid color-mix(in srgb, var(--booking-accent) 32%, transparent);
   border-radius: 999px;
-  color: var(--booking-teal);
-  background: rgba(3, 240, 193, 0.07);
+  color: var(--booking-accent);
+  background: color-mix(in srgb, var(--booking-accent) 10%, transparent);
   font-size: 0.78rem;
   font-weight: 700;
   text-transform: capitalize;
@@ -275,7 +222,7 @@ html:not([data-theme="dark"]) .SEARCH-CARD {
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  color: var(--booking-teal);
+  color: var(--booking-accent);
 }
 
 .journey-connector span {
@@ -284,7 +231,7 @@ html:not([data-theme="dark"]) .SEARCH-CARD {
 
 .journey-connector div {
   width: 100%;
-  border-top: 1px dashed rgba(3, 240, 193, 0.6);
+  border-top: 1px dashed color-mix(in srgb, var(--booking-accent) 60%, transparent);
 }
 
 .journey-meta {
@@ -314,10 +261,13 @@ html:not([data-theme="dark"]) .SEARCH-CARD {
 
 .booking-notice {
   margin: 18px 0 0;
-  color: #f4c66a;
+  color: var(--booking-notice);
   font-size: 0.84rem;
+  font-weight: 500;
   line-height: 1.6;
 }
+
+/* ---------- FORMS & PASSENGERS ---------- */
 
 .card-description {
   margin: 10px 0 22px;
@@ -337,7 +287,7 @@ html:not([data-theme="dark"]) .SEARCH-CARD {
 }
 
 .booking-field label {
-  color: #dce6f6;
+  color: var(--text-color);
   font-size: 0.87rem;
   font-weight: 600;
 }
@@ -348,28 +298,29 @@ html:not([data-theme="dark"]) .SEARCH-CARD {
   min-width: 0;
   min-height: 48px;
   padding: 12px 14px;
-  border: 1px solid rgba(150, 177, 211, 0.25);
+  border: 1px solid var(--booking-input-border);
   border-radius: 10px;
   outline: none;
-  background: var(--tertiary-color-2);
-  color: var(--booking-text);
+  background: var(--background-color);
+  color: var(--text-color);
   font: inherit;
   font-size: 0.9rem;
   transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 .booking-field input::placeholder {
-  color: #7186a5;
+  color: color-mix(in srgb, var(--text-color) 48%, transparent);
 }
 
 .booking-field input:focus,
 .booking-field select:focus {
-  border-color: var(--booking-teal);
-  box-shadow: 0 0 0 3px rgba(3, 240, 193, 0.1);
+  border-color: var(--booking-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--booking-accent) 18%, transparent);
 }
 
-.booking-field input[aria-invalid="true"] {
-  border-color: #ff7777;
+.booking-field input[aria-invalid="true"],
+.booking-field select[aria-invalid="true"] {
+  border-color: var(--booking-danger);
 }
 
 .passenger-list {
@@ -381,7 +332,7 @@ html:not([data-theme="dark"]) .SEARCH-CARD {
   padding: 20px;
   border: 1px solid var(--booking-border);
   border-radius: 14px;
-  background: rgba(13, 27, 51, 0.65);
+  background: color-mix(in srgb, var(--background-color) 65%, var(--tertiary-color));
 }
 
 .passenger-block h3 {
@@ -392,6 +343,8 @@ html:not([data-theme="dark"]) .SEARCH-CARD {
 .passenger-block .booking-fields {
   gap: 18px 14px;
 }
+
+/* ---------- FARE SIDEBAR ---------- */
 
 .fare-card {
   position: sticky;
@@ -417,7 +370,7 @@ html:not([data-theme="dark"]) .SEARCH-CARD {
 }
 
 .fare-row strong {
-  color: var(--booking-text);
+  color: var(--text-color);
   text-align: right;
   overflow-wrap: anywhere;
 }
@@ -434,7 +387,7 @@ html:not([data-theme="dark"]) .SEARCH-CARD {
 }
 
 .fare-total strong {
-  color: var(--booking-teal);
+  color: var(--booking-accent);
   font-size: clamp(1.4rem, 3vw, 1.8rem);
   overflow-wrap: anywhere;
 }
@@ -451,9 +404,9 @@ html:not([data-theme="dark"]) .SEARCH-CARD {
   align-items: flex-start;
   gap: 14px;
   padding: 20px;
-  border: 1px solid rgba(3, 240, 193, 0.2);
+  border: 1px solid color-mix(in srgb, var(--booking-accent) 26%, transparent);
   border-radius: 16px;
-  background: rgba(3, 240, 193, 0.045);
+  background: color-mix(in srgb, var(--booking-accent) 7%, var(--tertiary-color));
 }
 
 .trust-icon {
@@ -463,8 +416,8 @@ html:not([data-theme="dark"]) .SEARCH-CARD {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  color: var(--background-color);
-  background: var(--booking-teal);
+  color: #ffffff;
+  background: var(--highlight-color);
   font-weight: 900;
 }
 
@@ -480,6 +433,8 @@ html:not([data-theme="dark"]) .SEARCH-CARD {
   line-height: 1.6;
 }
 
+/* ---------- BUTTONS & ERRORS ---------- */
+
 .booking-primary-btn,
 .booking-secondary-btn {
   display: inline-flex;
@@ -491,33 +446,39 @@ html:not([data-theme="dark"]) .SEARCH-CARD {
   border: 1px solid transparent;
   border-radius: 11px;
   font: inherit;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
-  transition: transform 0.2s, filter 0.2s, border-color 0.2s;
+  transition: transform 0.2s, background-color 0.2s, color 0.2s, border-color 0.2s;
 }
 
 .booking-primary-btn {
   width: 100%;
-  color: #001b20;
-  background: linear-gradient(100deg, var(--booking-teal), #6bffe0);
+  color: #07172a;
+  background: var(--primary-color);
+}
+
+.booking-primary-btn:hover {
+  background: var(--highlight-color);
+  color: #ffffff;
+  transform: translateY(-1px);
 }
 
 .booking-secondary-btn {
-  color: var(--booking-text);
+  color: var(--text-color);
   border-color: var(--booking-border);
-  background: var(--tertiary-color-2);
+  background: var(--background-color);
 }
 
-.booking-primary-btn:hover,
 .booking-secondary-btn:hover {
-  filter: brightness(1.08);
+  border-color: var(--highlight-color);
+  color: var(--highlight-color);
   transform: translateY(-1px);
 }
 
 .booking-primary-btn:focus-visible,
 .booking-secondary-btn:focus-visible,
 .booking-back-link:focus-visible {
-  outline: 3px solid var(--booking-blue);
+  outline: 3px solid var(--highlight-color);
   outline-offset: 3px;
 }
 
@@ -532,13 +493,16 @@ html:not([data-theme="dark"]) .SEARCH-CARD {
 .booking-error {
   margin: 0;
   padding: 13px 15px;
-  border: 1px solid rgba(255, 119, 119, 0.4);
+  border: 1px solid color-mix(in srgb, var(--booking-danger) 48%, transparent);
   border-radius: 10px;
-  color: #ffb0b0;
-  background: rgba(255, 70, 70, 0.07);
+  color: var(--booking-danger);
+  background: color-mix(in srgb, var(--booking-danger) 10%, var(--tertiary-color));
   font-size: 0.87rem;
+  font-weight: 500;
   line-height: 1.6;
 }
+
+/* ---------- REVIEW & SUCCESS STATES ---------- */
 
 .review-card,
 .success-card {
@@ -562,6 +526,7 @@ html:not([data-theme="dark"]) .SEARCH-CARD {
   padding: 14px;
   border: 1px solid var(--booking-border);
   border-radius: 10px;
+  background: color-mix(in srgb, var(--background-color) 55%, var(--tertiary-color));
   min-width: 0;
 }
 
@@ -599,8 +564,8 @@ html:not([data-theme="dark"]) .SEARCH-CARD {
   height: 64px;
   margin: 0 auto 20px;
   border-radius: 50%;
-  color: #001b20;
-  background: var(--booking-teal);
+  color: #07172a;
+  background: var(--primary-color);
   font-size: 2rem;
   font-weight: 900;
 }
@@ -609,12 +574,13 @@ html:not([data-theme="dark"]) .SEARCH-CARD {
   margin: 24px auto;
   padding: 18px;
   max-width: 360px;
-  border: 1px dashed rgba(3, 240, 193, 0.4);
+  border: 1px dashed color-mix(in srgb, var(--booking-accent) 48%, transparent);
   border-radius: 12px;
+  background: color-mix(in srgb, var(--background-color) 55%, var(--tertiary-color));
 }
 
 .demo-reference strong {
-  color: var(--booking-teal);
+  color: var(--booking-accent);
   letter-spacing: 0.08em;
 }
 
@@ -622,12 +588,15 @@ html:not([data-theme="dark"]) .SEARCH-CARD {
   max-width: 300px;
 }
 
+/* ---------- FOOTER ---------- */
+
 .booking-footer {
   display: flex;
   justify-content: space-between;
   gap: 16px;
   padding: 24px clamp(20px, 5vw, 76px);
   border-top: 1px solid var(--booking-border);
+  background: var(--tertiary-color);
   color: var(--booking-muted);
   font-size: 0.82rem;
 }
@@ -637,9 +606,16 @@ html:not([data-theme="dark"]) .SEARCH-CARD {
 }
 
 .booking-footer a {
-  color: var(--booking-teal);
+  color: var(--booking-accent);
   text-decoration: none;
+  font-weight: 600;
 }
+
+.booking-footer a:hover {
+  text-decoration: underline;
+}
+
+/* ---------- RESPONSIVE ---------- */
 
 @media (max-width: 850px) {
   .booking-layout {
@@ -654,7 +630,6 @@ html:not([data-theme="dark"]) .SEARCH-CARD {
   .fare-card {
     position: static;
   }
-
 }
 
 @media (max-width: 560px) {
