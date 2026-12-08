@@ -14,3 +14,8 @@ async function api(path, { method = "GET", body } = {}) {
   }
   return res.json();
 }
+
+// Point the "My Trips" and "My Bookings" links on every page to my-trips.html
+document.querySelectorAll("a").forEach((link) => {
+  if (/^(My Trips|My Bookings)$/.test(link.textContent.trim())) link.href = "my-trips.html";
+});

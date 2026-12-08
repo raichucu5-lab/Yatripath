@@ -546,3 +546,28 @@ form?.addEventListener("submit", (event) => {
     window.location.href = "search.html";
   });
 })();
+
+
+// Navbar: show "Hi, name" and the profile menu when logged in
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const name = localStorage.getItem("userName") ||
+    JSON.parse(localStorage.getItem("userProfile") || "{}").full_name;
+  if (!localStorage.getItem("token") || !name) return;
+
+  $("signup-nav-btn").hidden = true;
+  $("login-nav-btn").hidden = true;
+  $("user-nav").hidden = false;
+  $("user-greeting").textContent = "Hi, " + name.trim().split(/\s+/)[0];
+
+  $("profile-menu-toggle").addEventListener("click", () => {
+    $("profile-dropdown").hidden = !$("profile-dropdown").hidden;
+  });
+  $("edit-profile-btn").addEventListener("click", () => {
+    window.location.href = "index.html#profile";
+  });
+  $("logout-btn").addEventListener("click", () => {
+    ["token", "userName", "userProfile"].forEach((key) => localStorage.removeItem(key));
+    window.location.href = "index.html";
+  });
+})();

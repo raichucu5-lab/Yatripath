@@ -180,18 +180,28 @@ document.addEventListener("DOMContentLoaded", async () => {
             .insertAdjacentHTML("afterend", html);
     }
 
-        if (params.get("origin") && params.get("destination")) {
+    // Only real routes can be booked, so the demo cards are never left on screen
+    let routes = [];
+    let notice = "No routes found between these cities. Try Kolkata to Durgapur.";
+
+    if (params.get("origin") && params.get("destination")) {
         try {
-            const routes = await api(
+            routes = await api(
                 `/search?origin=${encodeURIComponent(origin)}` +
                 `&destination=${encodeURIComponent(destination)}`
             );
-            if (Array.isArray(routes) && routes.length > 0) {
-                renderRoutes(routes);
-            }
         } catch (err) {
-            console.error("Search failed, showing demo cards:", err.message);
+            console.error("Search failed:", err.message);
+            notice = "Could not reach the server. Check that the backend is running.";
         }
+    } else {
+        notice = "Search from the home page to see available trips.";
+    }
+
+    renderRoutes(routes);   // also removes the demo cards
+    if (!routes.length) {
+        document.querySelector(".RESULTS-HEADING")
+            .insertAdjacentHTML("afterend", `<p role="status">${notice}</p>`);
     }
 
 

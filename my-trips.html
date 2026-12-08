@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Trips | YatriPath</title>
+  <style>
+    body { margin: 0; font-family: Poppins, system-ui, sans-serif; background: #f0f5fc; color: #102747; }
+    main { max-width: 760px; margin: 0 auto; padding: 32px 16px; }
+    a { color: #047a63; font-weight: 600; }
+    article { background: #fff; border: 1px solid #d5deea; border-radius: 16px; padding: 20px; margin-top: 16px; }
+    h2 { margin: 8px 0; }
+    p { margin: 6px 0; }
+    .status { float: right; padding: 4px 12px; border-radius: 99px; background: #e8edf5; text-transform: capitalize; }
+    .confirmed { background: #d5f7ec; color: #046b55; }
+  </style>
+</head>
+<body>
+  <main>
+    <a href="index.html">← Home</a>
+    <h1>My Trips</h1>
+    <p id="message">Loading your bookings...</p>
+    <div id="trips"></div>
+  </main>
+
+  <script src="api.js"></script>
+  <script>
+    (async () => {
+      const message = document.getElementById("message");
+      const list = document.getElementById("trips");
+
+      function goToLogin() {
+        sessionStorage.setItem("yatripath-auth-redirect", "my-trips.html");
+        window.location.href = "index.html#login";
+      }
+
+      function add(parent, tag, text, className) {
+        const element = document.createElement(tag);
+        element.textContent = text;
+        if (className) element.className = className;
+        parent.appendChild(element);
+        return element;
+      }
+
+      if (!localStorage.getItem("token")) return goToLogin();
+
+      try {
+        const bookings = await api("/bookings");
+        message.textContent = bookings.length ? "" : "You have no bookings yet.";
+
+        for (const b of bookings) {
+          const card = add(list, "article", "");
+          // An unpaid hold past its deadline is shown as expired (server times are UTC)
+          const expired = b.status === "pending" && new Date(b.expires_at + "Z") < new Date();
+          const status = expired ? "expired" : b.status.replace("_", " ");
+          add(card, "span", status, "status " + status);
+          add(card, "strong", "PNR " + b.pnr);
+          add(card, "h2", `${b.route.origin} → ${b.route.destination}`);
+          add(card, "p", `${b.travel_date} · ${b.route.depart_time} to ${b.route.arrive_time}`);
+          add(card, "p", `${b.route.operator} · ${b.class.label} · ₹${b.total_amount}`);
+          for (const p of b.passengers) {
+            add(card, "p", `${p.name}, ${p.age}, ${p.gender}`);
+          }
+        }
+      } catch (error) {
+        if (!localStorage.getItem("token")) return goToLogin();
+        message.textContent = "Could not load bookings: " + error.message;
+      }
+    })();
+  </script>
+</body>
+</html>
