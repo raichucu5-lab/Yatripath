@@ -4,8 +4,8 @@
   --booking-border: color-mix(in srgb, var(--text-color) 16%, transparent);
   --booking-input-border: color-mix(in srgb, var(--text-color) 22%, transparent);
   --booking-muted: color-mix(in srgb, var(--text-color) 68%, transparent);
-  --booking-accent: color-mix(in srgb, var(--primary-color) 45%, var(--highlight-color));
-  --booking-notice: color-mix(in srgb, var(--secondary-color) 72%, var(--text-color));
+  --booking-accent: var(--primary-color);
+  --booking-notice: var(--secondary-color);
   --booking-danger: #e34d76;
 
   display: flex;
@@ -70,15 +70,15 @@
   align-items: center;
   gap: 8px;
   margin-bottom: 16px;
-  color: var(--booking-accent);
+  color: var(--text-color, 1);
   text-decoration: none;
-  font-size: 0.92rem;
+  font-size: 0.8rem;
   font-weight: 600;
 }
 
 
 .booking-back-link:hover {
-  text-decoration: underline;
+  color: var(--booking-accent);
 }
 
 /* ---------- MAIN LAYOUT ---------- */
@@ -96,7 +96,7 @@
 
 .booking-eyebrow,
 .section-kicker {
-  color: var(--booking-accent);
+  color: var(--secondary-color);
   font-size: 0.73rem;
   font-weight: 800;
   letter-spacing: 0.13em;
@@ -179,7 +179,7 @@
   padding: 7px 12px;
   border: 1px solid color-mix(in srgb, var(--booking-accent) 32%, transparent);
   border-radius: 999px;
-  color: var(--booking-accent);
+  color: var(--highlight-color);
   background: color-mix(in srgb, var(--booking-accent) 10%, transparent);
   font-size: 0.78rem;
   font-weight: 700;
@@ -266,7 +266,7 @@
 
 .booking-notice {
   margin: 18px 0 0;
-  color: var(--booking-notice);
+  color: var(--highlight-color);
   font-size: 0.84rem;
   font-weight: 500;
   line-height: 1.6;
