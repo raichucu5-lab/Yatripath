@@ -1,0 +1,229 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#01091c">
+  <title>Complete Your Booking | YatriPath</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="booking.css">
+</head>
+<body class="booking-page">
+
+  <header class="booking-header">
+    <a href="index.html" class="booking-logo" aria-label="YatriPath home">
+      <img src="Images/logo.png" alt="" onerror="this.style.display='none'">
+      <span>YatriPath</span>
+    </a>
+
+    <a href="search.html" class="booking-back-link">← Back to results</a>
+  </header>
+
+  <main class="booking-main">
+    <section class="booking-heading">
+      <span class="booking-eyebrow">YOUR JOURNEY, ONE STEP AWAY</span>
+      <h1>Complete your <span>booking.</span></h1>
+      <p>Review your trip and enter the passenger details to continue.</p>
+    </section>
+
+    <div class="booking-layout">
+      <section class="booking-form-column">
+
+        <div class="booking-card journey-card">
+          <div class="card-heading">
+            <div>
+              <span class="section-kicker">STEP 1</span>
+              <h2>Your journey</h2>
+            </div>
+            <span class="journey-badge" id="booking-transport">Journey</span>
+          </div>
+
+          <div class="journey-route">
+            <div class="journey-location">
+              <span class="location-label">FROM</span>
+              <h3 id="booking-origin">Select origin</h3>
+              <p id="booking-depart-time">Departure time not provided</p>
+            </div>
+
+            <div class="journey-connector" aria-hidden="true">
+              <span id="booking-connector-icon">✈</span>
+              <div></div>
+            </div>
+
+            <div class="journey-location journey-destination">
+              <span class="location-label">TO</span>
+              <h3 id="booking-destination">Select destination</h3>
+              <p id="booking-arrive-time">Arrival time not provided</p>
+            </div>
+          </div>
+
+          <div class="journey-meta">
+            <div>
+              <span>Date</span>
+              <strong id="booking-date">Not selected</strong>
+            </div>
+            <div>
+              <span>Operator</span>
+              <strong id="booking-operator">Not provided</strong>
+            </div>
+            <div>
+              <span>Travel class</span>
+              <strong id="booking-class">Not selected</strong>
+            </div>
+          </div>
+
+          <p class="booking-notice" id="journey-notice" hidden>
+            Some journey details were unavailable. Return to search results and select a journey if needed.
+          </p>
+        </div>
+
+        <form id="booking-form" novalidate>
+          <section class="booking-card">
+            <div class="card-heading">
+              <div>
+                <span class="section-kicker">STEP 2</span>
+                <h2>Contact details</h2>
+              </div>
+            </div>
+
+            <p class="card-description">
+              Enter the contact details for booking updates.
+            </p>
+
+            <div class="booking-fields">
+              <div class="booking-field">
+                <label for="contact-name">Full name</label>
+                <input id="contact-name" name="contactName"
+                  type="text" autocomplete="name"
+                  placeholder="Enter your full name" required>
+              </div>
+
+              <div class="booking-field">
+                <label for="contact-email">Email address</label>
+                <input id="contact-email" name="contactEmail"
+                  type="email" autocomplete="email"
+                  placeholder="you@example.com" required>
+              </div>
+
+              <div class="booking-field">
+                <label for="contact-phone">Phone number</label>
+                <input id="contact-phone" name="contactPhone"
+                  type="tel" autocomplete="tel"
+                  inputmode="tel" placeholder="Enter phone number"
+                  pattern="[+]?[0-9 ()-]{7,20}" required>
+              </div>
+            </div>
+          </section>
+
+          <section class="booking-card">
+            <div class="card-heading">
+              <div>
+                <span class="section-kicker">STEP 3</span>
+                <h2>Passenger details</h2>
+              </div>
+            </div>
+
+            <p class="card-description">
+              Add the details of each traveller. Passenger count comes from your search.
+            </p>
+
+            <div id="passenger-list" class="passenger-list"></div>
+          </section>
+
+          <p id="booking-error" class="booking-error" role="alert" hidden></p>
+
+          <button class="booking-primary-btn" type="submit">
+            Review booking <span aria-hidden="true">→</span>
+          </button>
+          <p class="booking-small-note">
+            No payment will be taken on this demo page.
+          </p>
+        </form>
+      </section>
+
+      <aside class="booking-summary-column">
+        <section class="booking-card fare-card">
+          <span class="section-kicker">BOOKING SUMMARY</span>
+          <h2>Fare details</h2>
+
+          <div class="fare-row">
+            <span>Ticket price</span>
+            <strong id="fare-base">₹0</strong>
+          </div>
+          <div class="fare-row">
+            <span>Passengers</span>
+            <strong id="fare-passengers">1</strong>
+          </div>
+          <div class="fare-row">
+            <span>Convenience fee</span>
+            <strong id="fare-fee">₹0</strong>
+          </div>
+
+          <div class="fare-divider"></div>
+
+          <div class="fare-total">
+            <span>Total amount</span>
+            <strong id="fare-total">₹0</strong>
+          </div>
+
+          <p class="fare-disclaimer">
+            Displayed fares are estimates from the selected journey. Final pricing
+            and availability are not verified by this frontend demo.
+          </p>
+        </section>
+
+        <section class="booking-trust-card">
+          <span class="trust-icon" aria-hidden="true">✓</span>
+          <div>
+            <h3>Review before confirming</h3>
+            <p>Check your journey and passenger details before proceeding.</p>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <section id="booking-review" class="booking-card review-card" hidden>
+      <span class="section-kicker">FINAL REVIEW</span>
+      <h2>Review your booking</h2>
+      <p>Make sure everything is correct before confirming this demo booking.</p>
+
+      <div id="review-details"></div>
+
+      <div class="review-actions">
+        <button type="button" id="edit-booking" class="booking-secondary-btn">
+          Edit details
+        </button>
+        <button type="button" id="confirm-booking" class="booking-primary-btn">
+          Confirm demo booking →
+        </button>
+      </div>
+    </section>
+
+    <section id="booking-success" class="booking-card success-card" hidden>
+      <div class="success-mark" aria-hidden="true">✓</div>
+      <span class="section-kicker">DEMO CONFIRMATION</span>
+      <h2>Your booking details are ready!</h2>
+      <p>
+        This is a frontend demonstration only. No ticket has been reserved,
+        and no payment has been processed.
+      </p>
+      <div class="demo-reference">
+        <span>Demo reference</span>
+        <strong id="demo-reference">YTP-DEMO</strong>
+      </div>
+      <button type="button" id="new-booking" class="booking-primary-btn">
+        Back to search
+      </button>
+    </section>
+  </main>
+
+  <footer class="booking-footer">
+    <p>© 2026 YatriPath · Your journey, connected.</p>
+    <a href="index.html">Back to home</a>
+  </footer>
+
+  <script src="api.js"></script>
+  <script src="booking.js"></script>
+</body>
+</html>

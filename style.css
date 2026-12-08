@@ -74,6 +74,8 @@ html:not([data-theme="dark"]) .SEARCH-CARD {
 ========================================= */
 
 .NAVBAR {
+    position: relative;
+    z-index: 100;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -83,8 +85,9 @@ html:not([data-theme="dark"]) .SEARCH-CARD {
     padding: 1.25rem 6%;
 
     background-color: var(--tertiary-color);
-    filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.071));
+    box-shadow: 0 6px 8px rgba(0, 0, 0, 0.071);
 }
+
 
 /* Logo */
 .CONTAINER-FOR-LOGO{
@@ -826,7 +829,6 @@ html:not([data-theme="dark"]) .SEARCH-CARD {
     }
 
     .NAV-LINKS {
-        gap: 1rem;
         display: flex;
         flex-direction: column;
         align-items: stretch;
@@ -936,6 +938,31 @@ html:not([data-theme="dark"]) .SEARCH-CARD {
     .SEARCH-NOTE {
         margin-top: 1rem;
         font-size: 0.75rem;
+    }
+
+    .USER-NAV {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        width: 100%;
+        gap: 0.5rem;
+    }
+
+    #user-greeting {
+        min-width: 0;
+        overflow-wrap: anywhere;
+        white-space: normal;
+    }
+
+    .PROFILE-MENU-TOGGLE {
+        justify-self: end;
+    }
+
+    .PROFILE-DROPDOWN {
+        position: static;
+        grid-column: 1 / -1;
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
     }
 }
 
@@ -2185,83 +2212,8 @@ main[hidden] {
     }
 }
 
-/* =========================================
-   PROFILE VIEW & LOGGED-IN NAV ACTIONS
-========================================= */
-
-.PROFILE-VIEW {
-    width: min(100% - 2rem, 42rem);
-    margin: 3rem auto 4rem;
-}
-
-.PROFILE-VIEW[hidden] {
-    display: none !important;
-}
-
-.PROFILE-CARD {
-    padding: clamp(1.5rem, 3vw, 2.5rem);
-    border-radius: 24px;
-    background: var(--tertiary-color);
-    color: var(--text-color);
-    border: 1px solid rgba(128, 128, 128, 0.2);
-    box-shadow: 0 15px 45px rgba(0, 0, 0, 0.08);
-}
-
-.PROFILE-HEADER {
-    display: flex;
-    align-items: center;
-    gap: 1.25rem;
-    margin-bottom: 1.75rem;
-}
-
-.PROFILE-AVATAR {
-    width: 4rem;
-    height: 4rem;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    background: linear-gradient(110deg, #3273FF, #03F0C1);
-    color: #ffffff;
-    font-size: 1.6rem;
-    font-weight: 800;
-    flex-shrink: 0;
-}
-
-.PROFILE-HEADER h1 {
-    margin: 0;
-    font-size: clamp(1.4rem, 3vw, 1.9rem);
-}
-
-.PROFILE-ROLE {
-    margin: 0.2rem 0 0;
-    font-size: 0.85rem;
-    text-transform: capitalize;
-    color: var(--secondary-color);
-    font-weight: 600;
-}
-
-.PROFILE-DETAILS {
-    display: grid;
-    gap: 0.9rem;
-    padding: 1.25rem 0;
-    border-top: 1px solid rgba(128, 128, 128, 0.2);
-    border-bottom: 1px solid rgba(128, 128, 128, 0.2);
-}
-
-.PROFILE-ROW {
-    display: flex;
-    justify-content: space-between;
-    gap: 1rem;
-    font-size: 0.95rem;
-}
-
-.PROFILE-ROW span {
-    opacity: 0.7;
-}
 
 .PROFILE-ACTIONS {
-    display: flex;
-    gap: 0.75rem;
     margin-top: 1.5rem;
 }
 
@@ -2492,33 +2444,6 @@ main[hidden] {
 }
 
 /* Tablet and mobile layout */
-
-@media (max-width: 64rem) {
-    .USER-NAV {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        width: 100%;
-        gap: .5rem;
-    }
-
-    #user-greeting {
-        min-width: 0;
-        overflow-wrap: anywhere;
-        white-space: normal;
-    }
-
-    .PROFILE-MENU-TOGGLE {
-        justify-self: end;
-    }
-
-    .PROFILE-DROPDOWN {
-        position: static;
-        grid-column: 1 / -1;
-        width: 100%;
-        max-width: 100%;
-        box-sizing: border-box;
-    }
-}
 
 @media (max-width: 30rem) {
     .PROFILE-HEADER {

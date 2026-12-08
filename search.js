@@ -11,9 +11,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     const transport = getParam("transport", "all").toLowerCase();
     let activeTravelClass = getParam("travelClass", "all").toLowerCase();
 
-    const adults = Number(getParam("adults", "1")) || 0;
-    const children = Number(getParam("children", "0")) || 0;
-    const infants = Number(getParam("infants", "0")) || 0;
+    const adults = Math.max(1, Number(getParam("adults", "1")) || 1);
+    const children = Math.max(0, Number(getParam("children", "0")) || 0);
+    const infants = Math.max(0, Number(getParam("infants", "0")) || 0);
+
 
     const travellerCount =
         Number(getParam("travellers", String(adults + children + infants))) ||
@@ -1144,6 +1145,43 @@ document.getElementById("logout-btn")?.addEventListener("click", () => {
     localStorage.removeItem("userName");
     localStorage.removeItem("userProfile");
     window.location.reload();
+});
+
+
+
+document.addEventListener("click", (event) => {
+  const button = event.target.closest(".BOOK-BTN");
+  if (!button) return;
+
+  const card = button.closest(".journey-card, [data-mode]");
+  if (!card) {
+    console.error("Could not find the selected journey card.");
+    return;
+  }
+
+  const selectedJourney = {
+    origin: card.dataset.origin || "",
+    destination: card.dataset.destination || "",
+    date: card.dataset.date || "",
+    transport: button.dataset.bookMode || card.dataset.mode || "Journey",
+    operator: card.dataset.operator || "",
+    departTime: card.dataset.departTime || "",
+    arriveTime: card.dataset.arriveTime || "",
+    travelClass: card.dataset.travelClass || "",
+    price: Number(card.dataset.price || 0)
+  };
+
+  if (!selectedJourney.origin || !selectedJourney.destination) {
+    alert("Journey details are missing. Please check the selected result.");
+    return;
+  }
+
+  sessionStorage.setItem(
+    "selectedJourney",
+    JSON.stringify(selectedJourney)
+  );
+
+  window.location.href = "booking.html";
 });
 
 });
